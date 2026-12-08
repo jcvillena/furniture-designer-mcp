@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..knowledge.jg_catalog import BULTOS, BULTOS_CONFIRMADOS, DENSIDAD_KG_M3, JG_MATERIALS
+from ..knowledge.jg_catalog import BULTOS, BULTOS_CONFIRMADOS, BULTO_MODO, DENSIDAD_KG_M3, JG_MATERIALS
 
 
 def _peso_kg(p: dict, default_mat: str) -> float:
@@ -27,9 +27,41 @@ def _peso_kg(p: dict, default_mat: str) -> float:
     return p["width_mm"] * p["height_mm"] * p["thickness_mm"] * dens * 1e-9
 
 
+def _unidades(piezas: list[dict], bid: str) -> list[list[dict]]:
+    """Separa las piezas de un bulto 'unidad' en elementos físicos.
+
+    Patas: columnas + horizontales + base de una misma pata (mismo prefijo
+    'pata_izq', 'columna_1'…) forman un conjunto soldado = 1 bulto.
+    """
+    if bid != "patas":
+        return [[p] for p in piezas]
+    grupos: dict[str, list[dict]] = {}
+    for p in piezas:
+        pref = p["id"]
+        for sep in ("_columna", "_horizontal", "_base", "_soporte"):
+            if sep in pref:
+                pref = pref.split(sep)[0]
+                break
+        grupos.setdefault(pref, []).append(p)
+    return list(grupos.values())
+
+
+def _firma(unidad: list[dict]) -> tuple:
+    return tuple(sorted((p["role"], p["width_mm"], p["height_mm"], p["thickness_mm"], p.get("profile", ""))
+                        for p in unidad))
+
+
 def agrupar_bultos(spec: dict) -> list[dict]:
+    """Bultos de expedición.
+
+    Armarios/cajoneras ("juego"): un bulto agrupa varias piezas y en JDE tiene
+    tercer nivel (F3002). Mesas ("unidad"): cada sobre, pata o viga es un
+    bulto; las unidades iguales se suman en 'cantidad'. Un bulto de una sola
+    pieza nunca tiene tercer nivel: el bulto es la pieza.
+    """
     kind = spec.get("structure_kind", "cabinet")
     reglas = BULTOS.get(kind, [])
+    modo = BULTO_MODO.get(kind, "juego")
     parts = spec.get("parts", [])
     default_mat = spec.get("material")
     usados: set[str] = set()
@@ -39,24 +71,44 @@ def agrupar_bultos(spec: dict) -> list[dict]:
         if not piezas:
             continue
         usados.update(p["id"] for p in piezas)
-        peso = sum(_peso_kg(p, default_mat) for p in piezas)
-        bultos.append({
-            "bulto": bid,
-            "nombre": nombre,
-            "piezas": [p["id"] for p in piezas],
-            "num_piezas": len(piezas),
-            "peso_estimado_kg": round(peso, 1),
-            "confirmado": bid in BULTOS_CONFIRMADOS,
-        })
+        if modo == "juego":
+            bultos.append({
+                "bulto": bid, "nombre": nombre, "modo": "juego", "cantidad": 1,
+                "piezas": [p["id"] for p in piezas], "num_piezas": len(piezas),
+                "tercer_nivel": len(piezas) > 1,
+                "peso_estimado_kg": round(sum(_peso_kg(p, default_mat) for p in piezas), 1),
+                "confirmado": bid in BULTOS_CONFIRMADOS,
+            })
+            continue
+        # modo unidad: agrupar unidades idénticas
+        por_firma: dict[tuple, list[list[dict]]] = {}
+        for u in _unidades(piezas, bid):
+            por_firma.setdefault(_firma(u), []).append(u)
+        variantes = list(por_firma.values())
+        for k, us in enumerate(variantes):
+            u0 = us[0]
+            suf = f" ({k+1})" if len(variantes) > 1 else ""
+            bultos.append({
+                "bulto": bid, "nombre": nombre + suf, "modo": "unidad", "cantidad": len(us),
+                "piezas": [p["id"] for u in us for p in u], "num_piezas": sum(len(u) for u in us),
+                "piezas_por_unidad": len(u0),
+                "tercer_nivel": False,
+                "medidas_mm": {"ancho": u0[0]["width_mm"], "alto": u0[0]["height_mm"],
+                               "espesor": u0[0]["thickness_mm"]} if len(u0) == 1 else None,
+                "peso_estimado_kg": round(sum(_peso_kg(p, default_mat) for p in u0), 1),
+                "peso_unitario": True,
+                "confirmado": False,
+            })
     resto = [p for p in parts if p["id"] not in usados]
     if resto:
-        bultos.append({"bulto": "otros", "nombre": "Otras piezas", "piezas": [p["id"] for p in resto],
-                       "num_piezas": len(resto),
+        bultos.append({"bulto": "otros", "nombre": "Otras piezas", "modo": modo, "cantidad": 1,
+                       "piezas": [p["id"] for p in resto], "num_piezas": len(resto),
+                       "tercer_nivel": len(resto) > 1,
                        "peso_estimado_kg": round(sum(_peso_kg(p, default_mat) for p in resto), 1),
                        "confirmado": False})
     if spec.get("hardware"):
-        bultos.append({"bulto": "herrajes", "nombre": "Bolsa de herrajes",
-                       "piezas": [], "num_piezas": 0,
+        bultos.append({"bulto": "herrajes", "nombre": "Bolsa de herrajes", "modo": "juego", "cantidad": 1,
+                       "piezas": [], "num_piezas": 0, "tercer_nivel": False,
                        "herrajes": sum(h.get("qty", h.get("estimated_qty", 0)) for h in spec["hardware"]),
                        "peso_estimado_kg": None, "confirmado": False})
     for i, b in enumerate(bultos, 1):

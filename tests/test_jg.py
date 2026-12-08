@@ -161,14 +161,32 @@ def test_bultos_armario():
 
 def test_bultos_mesa():
     spec = design("jg_mesa", 160, 74, 80)
-    assert [b["bulto"] for b in spec["bultos"]][:3] == ["sobre", "patas", "vigas"]
+    b = {x["bulto"]: x for x in spec["bultos"]}
+    assert [x["bulto"] for x in spec["bultos"]][:3] == ["sobre", "patas", "vigas"]
+    assert b["sobre"]["cantidad"] == 1 and not b["sobre"]["tercer_nivel"]
+    assert b["patas"]["cantidad"] == 2 and b["patas"]["piezas_por_unidad"] == 3
+    assert b["vigas"]["cantidad"] == 2
+    assert not any(x["tercer_nivel"] for x in spec["bultos"])
+
+
+def test_tercer_nivel_solo_en_juegos():
+    spec = design("jg_armario", 100, 194, 45)
+    b = {x["bulto"]: x for x in spec["bultos"]}
+    assert b["laterales"]["tercer_nivel"] and b["sobre_bajo"]["tercer_nivel"]
+    assert not b["trasera"]["tercer_nivel"]  # una sola pieza: el bulto es la pieza
+
+
+def test_mesa_larga_patas_intermedias_y_vigas():
+    spec = design("jg_mesa", 300, 74, 80)
+    patas = [x for x in spec["bultos"] if x["bulto"] == "patas"]
+    assert sum(x["cantidad"] for x in patas) == 3
 
 
 def test_codigos_de_bulto(tmp_path, monkeypatch):
     from furniture_designer_mcp.engine.jde_mapper import bulto_key
     spec = design("jg_mesa", 160, 74, 80, None, {"variantes_bultos": {"sobre": "i"}})
-    key = bulto_key(spec, "sobre")
-    assert key == "BULTO|adapta_plus|sobre|W160|D80"
+    key = next(b["clave"] for b in assign_codes(spec)["bultos"] if b["bulto"] == "sobre")
+    assert key == "BULTO|adapta_plus|sobre|W160|D80|S19"
     f = tmp_path / "codes.json"
     f.write_text(json.dumps({"bultos": {key: {"codigo": "SOBRE"}}}), encoding="utf-8")
     monkeypatch.setenv("JG_JDE_CODES_FILE", str(f))

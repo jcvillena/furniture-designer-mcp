@@ -248,11 +248,19 @@ def _bultos(spec, codes, acab_e, acab_f, variantes, pending) -> list[dict]:
         if b["bulto"] == "herrajes":
             continue
         key = bulto_key(spec, b["bulto"])
+        if b.get("modo") == "unidad" and b.get("medidas_mm"):
+            m = b["medidas_mm"]
+            serie = spec.get("jg", {}).get("serie", "")
+            if b["bulto"] == "sobre":
+                key = f"BULTO|{serie}|sobre|W{_n(m['ancho']/10)}|D{_n(m['alto']/10)}|S{_n(m['espesor'])}"
+            elif b["bulto"] == "vigas":
+                key = f"BULTO|{serie}|viga|L{_n(m['ancho']/10)}"
         entry = codes["bultos"].get(key)
         base = entry.get("codigo") if isinstance(entry, dict) else entry
         acab = (acab_f or acab_e) if b["bulto"] in BULTOS_ACABADO_FRENTES else acab_e
         var = variantes.get(b["bulto"]) or (entry.get("variante") if isinstance(entry, dict) else None)
         item = {"numero": b["numero"], "bulto": b["bulto"], "nombre": b["nombre"], "clave": key,
+                "cantidad": b.get("cantidad", 1), "tercer_nivel": b.get("tercer_nivel", False),
                 "codigo_base": base or None, "acabado": acab, "variante": var, "codigo": None}
         if base and acab:
             item["codigo"] = _codigo_bulto(base, acab, var)

@@ -374,12 +374,20 @@ BULTOS: dict = {
         ("frentes", "Frentes de cajón", ["drawer_front"]),
     ],
     "table": [
-        ("sobre", "Sobre(s)", ["top_panel"]),
-        ("patas", "Patas", ["metal_leg", "metal_crossbar", "metal_plate"]),
-        ("vigas", "Vigas", ["metal_beam"]),
+        ("sobre", "Sobre", ["top_panel"]),
+        ("patas", "Pata", ["metal_leg", "metal_crossbar", "metal_plate"]),
+        ("vigas", "Viga", ["metal_beam"]),
         ("delantal", "Delantal / panel", ["modesty_panel"]),
     ],
 }
+# Modo de cada bulto:
+#   "juego":  agrupa varias piezas en un bulto (juego de laterales, sobre y
+#             bajo…): en JDE tiene tercer nivel (F3002) con las piezas.
+#   "unidad": cada elemento es un bulto por sí mismo (sobre, pata, viga de
+#             mesa): sin tercer nivel; el bulto ya es la pieza / el conjunto
+#             soldado. Se agrupan las unidades iguales con una cantidad.
+# En mesas el despiece de bultos lo da directamente la F3293.
+BULTO_MODO: dict = {"cabinet": "juego", "table": "unidad"}
 BULTOS_CONFIRMADOS = {"laterales", "sobre_bajo"}
 DENSIDAD_KG_M3 = {"jg_tubo_acero": 7850, "jg_chapa_acero": 7850, "jg_chapa_08": 7850,
                   "jg_cristal_securizado": 2500}
