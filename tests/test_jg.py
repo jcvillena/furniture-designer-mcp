@@ -164,7 +164,8 @@ def test_bultos_mesa():
     b = {x["bulto"]: x for x in spec["bultos"]}
     assert [x["bulto"] for x in spec["bultos"]][:3] == ["sobre", "patas", "vigas"]
     assert b["sobre"]["cantidad"] == 1 and not b["sobre"]["tercer_nivel"]
-    assert b["patas"]["cantidad"] == 2 and b["patas"]["piezas_por_unidad"] == 3
+    assert b["patas"]["cantidad"] == 1 and b["patas"]["patas"] == 2 and b["patas"]["num_piezas"] == 6
+    assert b["patas"]["nombre"].startswith("Juego de patas")
     assert b["vigas"]["cantidad"] == 2
     assert not any(x["tercer_nivel"] for x in spec["bultos"])
 
@@ -178,8 +179,9 @@ def test_tercer_nivel_solo_en_juegos():
 
 def test_mesa_larga_patas_intermedias_y_vigas():
     spec = design("jg_mesa", 300, 74, 80)
-    patas = [x for x in spec["bultos"] if x["bulto"] == "patas"]
-    assert sum(x["cantidad"] for x in patas) == 3
+    b = {x["bulto"]: x for x in spec["bultos"]}
+    assert b["patas"]["patas"] == 2
+    assert b["patas_intermedias"]["cantidad"] == 1
 
 
 def test_codigos_de_bulto(tmp_path, monkeypatch):

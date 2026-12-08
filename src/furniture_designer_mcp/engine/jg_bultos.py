@@ -46,6 +46,10 @@ def _unidades(piezas: list[dict], bid: str) -> list[list[dict]]:
     return list(grupos.values())
 
 
+def _es_intermedia(unidad: list[dict]) -> bool:
+    return any("intermedia" in p["id"] or "_int_" in p["id"] for p in unidad)
+
+
 def _firma(unidad: list[dict]) -> tuple:
     return tuple(sorted((p["role"], p["width_mm"], p["height_mm"], p["thickness_mm"], p.get("profile", ""))
                         for p in unidad))
@@ -80,9 +84,26 @@ def agrupar_bultos(spec: dict) -> list[dict]:
                 "confirmado": bid in BULTOS_CONFIRMADOS,
             })
             continue
+        unidades = _unidades(piezas, bid)
+        if bid == "patas" and len(unidades) >= 2:
+            # Las 2 patas de extremo van cerradas en un único bulto (código de
+            # stock); las intermedias, si las hay, como bultos aparte.
+            ext = [u for u in unidades if not _es_intermedia(u)][:2] or unidades[:2]
+            ids = [p["id"] for u in ext for p in u]
+            bultos.append({
+                "bulto": "patas", "nombre": "Juego de patas (2 patas cerradas)", "modo": "juego",
+                "cantidad": 1, "piezas": ids, "num_piezas": len(ids), "patas": len(ext),
+                "tercer_nivel": False,
+                "peso_estimado_kg": round(sum(_peso_kg(p, default_mat) for u in ext for p in u), 1),
+                "confirmado": True,
+            })
+            unidades = [u for u in unidades if u not in ext]
+            if not unidades:
+                continue
+            bid, nombre = "patas_intermedias", "Pata intermedia"
         # modo unidad: agrupar unidades idénticas
         por_firma: dict[tuple, list[list[dict]]] = {}
-        for u in _unidades(piezas, bid):
+        for u in unidades:
             por_firma.setdefault(_firma(u), []).append(u)
         variantes = list(por_firma.values())
         for k, us in enumerate(variantes):
