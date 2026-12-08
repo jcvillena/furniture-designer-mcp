@@ -205,3 +205,44 @@ def test_bulto_laterales_compartido_entre_anchos():
     b = design("jg_armario", 100, 194, 45)
     assert bulto_key(a, "laterales") == bulto_key(b, "laterales")
     assert bulto_key(a, "sobre_bajo") != bulto_key(b, "sobre_bajo")
+
+
+def test_medida_de_corte_y_cantos():
+    from furniture_designer_mcp.engine.jg_cantos import medida_corte, edge_length_mm
+    spec = design("jg_armario", 100, 194, 45)
+    lat = next(p for p in spec["parts"] if p["id"] == "lateral_izq")
+    # canto 2 mm delantero (a lo largo del alto) y 0,4 arriba y abajo
+    assert edge_length_mm(lat, "front") == lat["height_mm"]
+    mc = medida_corte(lat)
+    assert mc["ancho"] == lat["width_mm"] - 2
+    assert mc["alto"] == round(lat["height_mm"] - 0.8, 1)
+    puerta = next(p for p in spec["parts"] if p["role"] == "door")
+    assert medida_corte(puerta)["ancho"] == puerta["width_mm"] - 4
+
+
+def test_comparar_especial_con_origen():
+    from furniture_designer_mcp.engine.jg_especial import comparar, origen_mas_cercano
+    esp = design("jg_armario", 100, 210, 45)
+    o = origen_mas_cercano(esp)
+    assert o == {"width": 100, "height": 194, "depth": 45}
+    ori = design("jg_armario", o["width"], o["height"], o["depth"])
+    res = comparar(esp, ori)
+    b = {x["bulto"]: x for x in res["bultos"]}
+    # Solo cambia la altura: sobre y bajo se reutilizan, laterales cambian
+    assert b["sobre_bajo"]["estado"] == "igual"
+    assert b["laterales"]["estado"] == "modificado"
+    lat = b["laterales"]["piezas"][0]
+    assert lat["estado"] == "modificada" and lat["origen"]["medida_acabada_mm"]["alto"] == 1940
+    assert lat["medida_acabada_mm"]["alto"] == 2100
+
+
+def test_comparar_mesa():
+    from furniture_designer_mcp.engine.jg_especial import comparar, origen_mas_cercano
+    esp = design("jg_mesa", 170, 74, 80)
+    o = origen_mas_cercano(esp)
+    assert o["width"] in (160, 180)
+    res = comparar(esp, design("jg_mesa", o["width"], o["height"], o["depth"]))
+    b = {x["bulto"]: x for x in res["bultos"]}
+    assert b["patas"]["estado"] == "igual"       # mismo fondo: mismas patas
+    assert b["sobre"]["estado"] == "modificado"
+    assert b["vigas"]["estado"] == "modificado"

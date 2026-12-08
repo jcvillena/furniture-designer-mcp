@@ -13,6 +13,7 @@ from pathlib import Path
 
 from ..knowledge.jg_catalog import JG_HARDWARE, JG_MATERIALS, JG_PART_MATERIALS, is_board_material
 from ..knowledge.materials import MATERIALS
+from .jg_cantos import edge_length_mm
 
 _DEFAULT_FILE = Path(__file__).resolve().parent.parent / "data" / "jde_codes.json"
 
@@ -125,9 +126,9 @@ def assign_codes(spec: dict, acabado_estructura: str | None = None,
     e2 = e04 = 0.0
     for p in spec.get("parts", []):
         for e in p.get("edge_banding", []) or []:
-            e2 += (p["width_mm"] if e in ("top", "bottom", "front") else p["height_mm"]) / 1000
+            e2 += edge_length_mm(p, e) / 1000
         for e in p.get("edge_banding_thin", []) or []:
-            e04 += (p["width_mm"] if e in ("top", "bottom", "front") else p["height_mm"]) / 1000
+            e04 += edge_length_mm(p, e) / 1000
     for key, m in (("canto_2mm", e2), ("canto_04mm", e04)):
         if m > 0:
             c = _resolve(codes["materiales"].get(key), acabado_estructura, acabado_frentes)

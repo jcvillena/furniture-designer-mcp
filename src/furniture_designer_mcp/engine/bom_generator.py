@@ -107,6 +107,11 @@ def _edge_len(p: dict, edge: str) -> float:
     return p["height_mm"]
 
 
+def _edge_len_jg(p: dict, edge: str) -> float:
+    from .jg_cantos import edge_length_mm
+    return edge_length_mm(p, edge)
+
+
 def _generate_jg_bom(spec: dict) -> dict:
     """BOM para tipos JG: material por pieza, perfiles metálicos y cantos 2 / 0,4 mm."""
     from ..knowledge.jg_catalog import is_board_material, JG_PART_MATERIALS
@@ -132,14 +137,17 @@ def _generate_jg_bom(spec: dict) -> dict:
             "edge_banding_thin": p.get("edge_banding_thin", []),
             "qty": 1,
         }
+        if p.get("edge_banding") or p.get("edge_banding_thin"):
+            from .jg_cantos import medida_corte
+            entry["medida_corte_mm"] = medida_corte(p)
         if is_board_material(mat, MATERIALS):
             boards.append(entry)
             for e in entry["edge_banding"]:
-                L = _edge_len(p, e)
+                L = _edge_len_jg(p, e)
                 edge2 += L / 1000
                 edge_details.append({"panel": p["id"], "edge": e, "length_mm": L, "canto_mm": 2})
             for e in entry["edge_banding_thin"]:
-                L = _edge_len(p, e)
+                L = _edge_len_jg(p, e)
                 edge04 += L / 1000
                 edge_details.append({"panel": p["id"], "edge": e, "length_mm": L, "canto_mm": 0.4})
         else:

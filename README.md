@@ -55,6 +55,7 @@ perfil), otras piezas y cantos de 2 mm / 0,4 mm.
 - `get_jg_catalog(serie?)`: series, medidas de serie, opciones de cada tipo, acabados y herrajes, con enlace a la ficha técnica.
 - `asignar_codigos_jde(spec, acabado_estructura?, acabado_frentes?)`: artículo de producto (si es de serie) y códigos de materiales, perfiles y herrajes.
 - `plantilla_codigos_jde()`: plantilla con todas las claves para rellenar.
+- `comparar_con_origen(tipo, ancho, alto, fondo, options?, origen?)`: prepara un especial igual que la aplicación de especiales. Parte del producto de serie más cercano (o del origen que indiques) y dice qué bultos se reutilizan (mismo código), cuáles cambian (código nuevo) y cuáles son nuevos o desaparecen. De cada pieza da la medida acabada, la medida de corte (acabada menos cantos), los cantos y la medida en el origen. También indica qué herrajes cambian.
 
 **Códigos JDE.** El servidor no inventa códigos. Se leen de
 `src/furniture_designer_mcp/data/jde_codes.json` o del fichero de la variable

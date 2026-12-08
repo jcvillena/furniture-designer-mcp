@@ -490,6 +490,67 @@ def asignar_codigos_jde(
 
 
 @mcp.tool()
+def comparar_con_origen(
+    ctx: Context,
+    furniture_type: str,
+    width: float,
+    height: float,
+    depth: float,
+    options: dict | None = None,
+    origen: dict | None = None,
+    material: str | None = None,
+) -> list[TextContent]:
+    """Especial JG: delta respecto al producto de serie (origen), como en la aplicación de especiales.
+
+    La aplicación de especiales copia el despiece del producto origen desde la
+    plantilla, cambia bultos y piezas, crea un código nuevo y pone medidas de
+    corte y cantos. Esta herramienta prepara esa información: qué bultos se
+    reutilizan, cuáles cambian (nuevo código) y, pieza a pieza, medida acabada,
+    medida de corte, cantos y medida del origen.
+
+    Args:
+        furniture_type: jg_armario, jg_armario_metalico, jg_cajonera o jg_mesa
+            (bench y mesa de reunión: pasar origen explícito).
+        width, height, depth: medidas del especial en cm.
+        options: mismas opciones que design_furniture (se aplican a ambos).
+        origen: opcional {"width", "height", "depth"} en cm del producto origen;
+            por defecto, el de serie más cercano.
+        material: opcional, como en design_furniture.
+    """
+    from .engine.jg_especial import comparar, origen_mas_cercano
+    if not furniture_type.startswith("jg_"):
+        return [TextContent(type="text", text="Solo para tipos JG (jg_*).")]
+    esp = generate_furniture_spec(furniture_type, width, height, depth, material, options)
+    o = origen or origen_mas_cercano(esp)
+    if not o:
+        return [TextContent(type="text", text="No hay gama de serie para este tipo: indica el origen (width, height, depth).")]
+    ori = generate_furniture_spec(furniture_type, o["width"], o["height"], o["depth"], material, options)
+    res = comparar(esp, ori)
+    lines = [
+        f"Especial {width:g}×{height:g}×{depth:g} cm ← origen {o['width']:g}×{o['height']:g}×{o['depth']:g} cm"
+        f" ({res['origen']['clave_jde']}{' = ' + res['origen']['codigo_jde'] if res['origen']['codigo_jde'] else ''})",
+        "Bultos: " + ", ".join(f"{v} {k}" for k, v in res["resumen_bultos"].items() if v),
+    ]
+    for b in res["bultos"]:
+        cambios = [x for x in b["piezas"] if x["estado"] != "igual"]
+        lines.append(f"  · {b['nombre']}: {b['estado'].upper()} — {b['accion']}"
+                     + (f" ({len(cambios)} pieza(s) con cambios)" if cambios else ""))
+        for x in cambios[:12]:
+            ma = x["medida_acabada_mm"]
+            mc = x.get("medida_corte_mm")
+            org = x.get("origen", {}).get("medida_acabada_mm")
+            lines.append(
+                f"      {x['id']} [{x['estado']}] {ma['ancho']:g}×{ma['alto']:g}×{ma['espesor']:g}"
+                + (f" (corte {mc['ancho']:g}×{mc['alto']:g})" if mc and x["estado"] != "eliminada" else "")
+                + (f" ← origen {org['ancho']:g}×{org['alto']:g}" if org and x["estado"] == "modificada" else ""))
+    if res["herrajes_cambian"]:
+        lines.append("Herrajes: " + ", ".join(f"{h['tipo']} {h['origen']:g}→{h['especial']:g}" for h in res["herrajes_cambian"]))
+    lines.append(res["nota_corte"])
+    return [TextContent(type="text", text="\n".join(lines)),
+            TextContent(type="text", text=json.dumps(res, ensure_ascii=False))]
+
+
+@mcp.tool()
 def plantilla_codigos_jde(ctx: Context) -> list[TextContent]:
     """Plantilla JSON con todas las claves (productos de serie, materiales, perfiles, herrajes)
     para rellenar los códigos de artículo JDE. Guardarla y apuntar JG_JDE_CODES_FILE a ella."""
