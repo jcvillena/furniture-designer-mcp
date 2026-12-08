@@ -460,7 +460,13 @@ def asignar_codigos_jde(
     Args:
         spec: Spec de design_furniture con furniture_type jg_*.
         acabado_estructura: Código de acabado (p. ej. B3, DP, RA).
-        acabado_frentes: Código de acabado de puertas/frentes/sobre.
+        acabado_frentes: Código de acabado de puertas/frentes.
+
+    Estructura JDE: 1er nivel = artículo configurado (la medida va en el
+    código); 2º nivel = bultos, artículos directos con código
+    <base>/<acabado>[/<variante>] (p. ej. sobre/ne/i). La variante
+    (mecanizado i/d…) se pasa en options.variantes_bultos del diseño,
+    p. ej. {"sobre": "i"}.
     """
     if err := _spec_error_response(spec):
         return err
@@ -470,7 +476,10 @@ def asignar_codigos_jde(
     p = jde["producto"]
     lines = [
         f"Producto: {p['clave']} → {p['codigo'] or ('ESPECIAL' if not p['estandar'] else 'PENDIENTE')}",
-        f"Materiales: {len(jde['materiales'])} | Perfiles: {len(jde['perfiles'])} | Herrajes: {len(jde['herrajes'])}",
+        "Bultos: " + (" | ".join(
+            f"{b['numero']}. {b['nombre']} → {b['codigo'] or 'PENDIENTE (' + b['clave'] + ')'}"
+            for b in jde.get("bultos", [])) or "—"),
+        f"Materiales: {len(jde['materiales'])} | Perfiles: {len(jde['perfiles'])} | Herrajes: {len(jde['herrajes'])} (fuera de JDE)",
         f"Pendientes de código ({len(jde['pendientes'])}): {', '.join(jde['pendientes']) or 'ninguno'}",
         f"Tabla: {jde['fichero_codigos']}",
     ]

@@ -383,3 +383,23 @@ BULTOS: dict = {
 BULTOS_CONFIRMADOS = {"laterales", "sobre_bajo"}
 DENSIDAD_KG_M3 = {"jg_tubo_acero": 7850, "jg_chapa_acero": 7850, "jg_chapa_08": 7850,
                   "jg_cristal_securizado": 2500}
+
+# Medidas del producto que identifican cada bulto (para su clave en la tabla
+# de códigos). Así un mismo bulto sirve para varios modelos: p. ej. el juego de
+# laterales de un LP 194×45 es el mismo para ancho 80 y 100.
+BULTO_DIMS: dict = {
+    "laterales": ("H", "D"),
+    "sobre_bajo": ("W", "D"),
+    "trasera": ("W", "H"),
+    "divisiones": ("H", "D"),
+    "estantes": ("W", "D"),
+    "puertas": ("W", "H"),
+    "frentes": ("W", "H"),
+    "sobre": ("W", "D"),
+    "patas": ("D",),
+    "vigas": ("W",),
+    "delantal": ("W",),
+    "otros": ("W", "H", "D"),
+}
+# Bultos cuyo acabado es el de frentes (el resto llevan el de estructura).
+BULTOS_ACABADO_FRENTES = {"puertas", "frentes"}

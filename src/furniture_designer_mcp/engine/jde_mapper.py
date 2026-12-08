@@ -28,7 +28,7 @@ def load_codes() -> dict:
         data = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
         data = {}
-    for k in ("productos", "materiales", "perfiles", "herrajes"):
+    for k in ("productos", "bultos", "materiales", "perfiles", "herrajes"):
         data.setdefault(k, {})
     data["_fichero"] = str(path)
     return data
@@ -117,10 +117,10 @@ def assign_codes(spec: dict, acabado_estructura: str | None = None,
                                   "piezas": 0, "m2": 0.0, "es_tablero": is_board_material(mk, MATERIALS)})
         g["piezas"] += 1
         g["m2"] = round(g["m2"] + area, 3)
+    # Materiales, cantos y perfiles no forman parte de la estructura de
+    # artículo: informativos para el escandallo, no cuentan como pendientes.
     for g in mats.values():
         g["codigo"] = _resolve(codes["materiales"].get(g["clave"]), acabado_estructura, acabado_frentes)
-        if g["codigo"] is None:
-            pending.append(g["clave"])
     # Cantos
     e2 = e04 = 0.0
     for p in spec.get("parts", []):
@@ -132,8 +132,6 @@ def assign_codes(spec: dict, acabado_estructura: str | None = None,
         if m > 0:
             c = _resolve(codes["materiales"].get(key), acabado_estructura, acabado_frentes)
             mats[key] = {"clave": key, "nombre": key.replace("_", " "), "metros": round(m, 2), "codigo": c}
-            if c is None:
-                pending.append(key)
     result["materiales"] = list(mats.values())
 
     # Perfiles metálicos
@@ -147,8 +145,6 @@ def assign_codes(spec: dict, acabado_estructura: str | None = None,
         g["metros"] = round(g["metros"] + p.get("length_mm", max(p["width_mm"], p["height_mm"])) / 1000, 3)
     for g in profs.values():
         g["codigo"] = _resolve(codes["perfiles"].get(g["clave"]), acabado_estructura, None)
-        if g["codigo"] is None:
-            pending.append(g["clave"])
     result["perfiles"] = list(profs.values())
 
     # Herrajes
@@ -164,10 +160,11 @@ def assign_codes(spec: dict, acabado_estructura: str | None = None,
         g["codigo"] = _resolve(codes["herrajes"].get(g["clave"]), acabado_estructura, acabado_frentes)
         g["en_jde"] = g["codigo"] is not None
     result["herrajes"] = list(hws.values())
-    result["bultos"] = [{"numero": b["numero"], "bulto": b["bulto"], "nombre": b["nombre"]}
-                        for b in spec.get("bultos", [])]
+    result["bultos"] = _bultos(spec, codes, acabado_estructura, acabado_frentes,
+                               (spec.get("options") or {}).get("variantes_bultos") or {}, pending)
 
     result["pendientes"] = sorted(set(pending))
+    # Formato de códigos JDE de bultos: <código base>/<acabado>[/<variante>]
     result["completo"] = not result["pendientes"]
     return result
 
@@ -203,4 +200,67 @@ def template() -> dict:
     perfiles = {k: {"codigo": "", "descripcion": ""} for k in
                 ("60x30x2", "45x45x2", "35x25x1,5", "45x10x1,2", "80x80x2", "80x60x2", "50x30x1,5", "600x600x10 chapa 2")}
     herrajes = {k: {"codigo": "", "descripcion": v} for k, v in JG_HARDWARE.items()}
-    return {"productos": prods, "materiales": mats, "perfiles": perfiles, "herrajes": herrajes}
+    bultos = {}
+    from ..knowledge.jg_catalog import BULTOS
+    for k in list(prods):
+        if not k.startswith("ARM|lp|"):
+            continue
+        _, serie, tipo, w, h, d = k.split("|")
+        fake = {"furniture_type": "jg_armario", "jg": {"serie": serie},
+                "dimensions_cm": {"width": float(w[1:]), "height": float(h[1:]), "depth": float(d[1:])}}
+        roles = {"estantes": True, "puertas": tipo != "estantes"}
+        for bid, _n2, _r in BULTOS["cabinet"]:
+            if bid in ("divisiones", "frentes") or (bid == "puertas" and not roles["puertas"]):
+                continue
+            bultos[bulto_key(fake, bid)] = {"codigo": "", "descripcion": ""}
+    return {"_formato_bultos": "codigo base sin acabado; el código final es <base>/<acabado>[/<variante>]",
+            "productos": prods, "bultos": bultos, "materiales": mats, "perfiles": perfiles, "herrajes": herrajes}
+
+
+def bulto_key(spec: dict, bulto: str) -> str:
+    from ..knowledge.jg_catalog import BULTO_DIMS
+    d = spec.get("dimensions_cm", {})
+    vals = {"W": d.get("width", 0), "H": d.get("height", 0), "D": d.get("depth", 0)}
+    if spec.get("furniture_type") == "jg_armario" and 72 <= vals["H"] <= 75:
+        vals["H"] = 75
+    serie = spec.get("jg", {}).get("serie", "")
+    dims = "|".join(f"{k}{_n(vals[k])}" for k in BULTO_DIMS.get(bulto, ("W", "H", "D")))
+    return f"BULTO|{serie}|{bulto}|{dims}"
+
+
+def _codigo_bulto(base: str, acabado: str | None, variante: str | None) -> str:
+    code = base
+    if acabado:
+        code += f"/{acabado.lower()}"
+    if variante:
+        code += f"/{variante.lower()}"
+    return code
+
+
+def _bultos(spec, codes, acab_e, acab_f, variantes, pending) -> list[dict]:
+    """Bultos = artículos directos JDE: <código base>/<acabado>[/<variante>].
+
+    p. ej. sobre/ne/i → acabado negro, mecanizado izquierdo.
+    """
+    from ..knowledge.jg_catalog import BULTOS_ACABADO_FRENTES
+    out = []
+    for b in spec.get("bultos", []):
+        if b["bulto"] == "herrajes":
+            continue
+        key = bulto_key(spec, b["bulto"])
+        entry = codes["bultos"].get(key)
+        base = entry.get("codigo") if isinstance(entry, dict) else entry
+        acab = (acab_f or acab_e) if b["bulto"] in BULTOS_ACABADO_FRENTES else acab_e
+        var = variantes.get(b["bulto"]) or (entry.get("variante") if isinstance(entry, dict) else None)
+        item = {"numero": b["numero"], "bulto": b["bulto"], "nombre": b["nombre"], "clave": key,
+                "codigo_base": base or None, "acabado": acab, "variante": var, "codigo": None}
+        if base and acab:
+            item["codigo"] = _codigo_bulto(base, acab, var)
+        elif not base:
+            pending.append(key)
+            if not spec.get("jg", {}).get("estandar", True):
+                item["nota"] = "Posible bulto especial (medida fuera de serie)"
+        else:
+            item["nota"] = "Falta el acabado"
+        out.append(item)
+    return out

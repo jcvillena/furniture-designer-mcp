@@ -1,11 +1,14 @@
 {
   "_leeme": [
     "Tabla de códigos de artículo JDE de JG Open Systems usada por asignar_codigos_jde.",
-    "Rellena 'codigo' con el artículo JDE (2º número de artículo). Puedes usar {ACABADO_ESTRUCTURA} y {ACABADO_FRENTES} dentro del código (p. ej. 'AR10019445{ACABADO_ESTRUCTURA}').",
-    "Las claves de producto siguen el formato que devuelve plantilla_codigos_jde (p. ej. 'ARM|lp|puertas|W100|H194|D45').",
+    "productos: artículo configurado de primer nivel (la medida va en el código; el acabado lo da el configurador).",
+    "bultos: artículos directos de segundo nivel. Pon solo el código base: el código final se forma como <base>/<acabado>[/<variante>], p. ej. sobre/ne/i (negro, mecanizado izquierdo).",
+    "Las claves siguen el formato de plantilla_codigos_jde (p. ej. 'ARM|lp|puertas|W100|H194|D45', 'BULTO|lp|laterales|H194|D45').",
+    "Los herrajes no están en la estructura de artículo de JDE: no hace falta rellenarlos.",
     "Para no tocar el paquete, copia este fichero y apunta la variable de entorno JG_JDE_CODES_FILE a tu copia."
   ],
   "productos": {},
+  "bultos": {},
   "materiales": {},
   "perfiles": {},
   "herrajes": {}

@@ -136,6 +136,7 @@ def test_especial_sin_codigo_de_producto():
     assert jde["producto"]["estandar"] is False
     assert "ESPECIAL" not in (jde["producto"]["codigo"] or "")
     assert jde["perfiles"]
+    assert all(k.startswith(("MESA|", "BULTO|")) for k in jde["pendientes"])
 
 
 def test_tipos_antiguos_siguen_igual():
@@ -161,3 +162,26 @@ def test_bultos_armario():
 def test_bultos_mesa():
     spec = design("jg_mesa", 160, 74, 80)
     assert [b["bulto"] for b in spec["bultos"]][:3] == ["sobre", "patas", "vigas"]
+
+
+def test_codigos_de_bulto(tmp_path, monkeypatch):
+    from furniture_designer_mcp.engine.jde_mapper import bulto_key
+    spec = design("jg_mesa", 160, 74, 80, None, {"variantes_bultos": {"sobre": "i"}})
+    key = bulto_key(spec, "sobre")
+    assert key == "BULTO|adapta_plus|sobre|W160|D80"
+    f = tmp_path / "codes.json"
+    f.write_text(json.dumps({"bultos": {key: {"codigo": "SOBRE"}}}), encoding="utf-8")
+    monkeypatch.setenv("JG_JDE_CODES_FILE", str(f))
+    jde = assign_codes(spec, acabado_estructura="NE")
+    sobre = next(b for b in jde["bultos"] if b["bulto"] == "sobre")
+    assert sobre["codigo"] == "SOBRE/ne/i"
+    patas = next(b for b in jde["bultos"] if b["bulto"] == "patas")
+    assert patas["codigo"] is None and patas["clave"] in jde["pendientes"]
+
+
+def test_bulto_laterales_compartido_entre_anchos():
+    from furniture_designer_mcp.engine.jde_mapper import bulto_key
+    a = design("jg_armario", 80, 194, 45)
+    b = design("jg_armario", 100, 194, 45)
+    assert bulto_key(a, "laterales") == bulto_key(b, "laterales")
+    assert bulto_key(a, "sobre_bajo") != bulto_key(b, "sobre_bajo")
