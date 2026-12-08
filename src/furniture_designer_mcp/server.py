@@ -124,6 +124,11 @@ def _compact_spec_summary(spec: dict) -> str:
         f"Partes: {len(parts)} ({role_str})",
         f"Hardware: {len(hw)} items",
     ]
+    if spec.get("bultos"):
+        lines.append("Bultos: " + " | ".join(
+            f"{b['numero']}. {b['nombre']}"
+            + (f" ({b['num_piezas']} pz, {b['peso_estimado_kg']} kg)" if b.get("peso_estimado_kg") is not None else "")
+            for b in spec["bultos"]))
     if notes:
         lines.append("Notas: " + " | ".join(notes))
     return "\n".join(lines)

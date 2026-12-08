@@ -354,3 +354,32 @@ def is_board_material(material_key: str | None, materials: dict | None = None) -
     if materials and material_key in materials:
         return materials[material_key].get("is_board", True)
     return True
+
+
+# ---------------------------------------------------------------------------
+# Bultos (agrupación de expedición, como en la regla F3293 del configurador)
+# ---------------------------------------------------------------------------
+# rol de pieza → (id de bulto, nombre). Orden = orden de los bultos.
+# Confirmado por JG: armario → "juego de laterales", "sobre y bajo", ...
+# El resto de agrupaciones es provisional (confirmar).
+
+BULTOS: dict = {
+    "cabinet": [
+        ("laterales", "Juego de laterales", ["side"]),
+        ("sobre_bajo", "Sobre y bajo", ["top_panel", "bottom"]),
+        ("trasera", "Trasera", ["back"]),
+        ("divisiones", "Divisiones", ["divider"]),
+        ("estantes", "Estantes", ["shelf"]),
+        ("puertas", "Juego de puertas", ["door"]),
+        ("frentes", "Frentes de cajón", ["drawer_front"]),
+    ],
+    "table": [
+        ("sobre", "Sobre(s)", ["top_panel"]),
+        ("patas", "Patas", ["metal_leg", "metal_crossbar", "metal_plate"]),
+        ("vigas", "Vigas", ["metal_beam"]),
+        ("delantal", "Delantal / panel", ["modesty_panel"]),
+    ],
+}
+BULTOS_CONFIRMADOS = {"laterales", "sobre_bajo"}
+DENSIDAD_KG_M3 = {"jg_tubo_acero": 7850, "jg_chapa_acero": 7850, "jg_chapa_08": 7850,
+                  "jg_cristal_securizado": 2500}

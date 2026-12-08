@@ -91,7 +91,11 @@ def assign_codes(spec: dict, acabado_estructura: str | None = None,
 
     # Producto completo
     pk = product_key(spec)
-    prod = {"clave": pk, "estandar": meta.get("estandar", False), "codigo": None}
+    prod = {"clave": pk, "estandar": meta.get("estandar", False), "codigo": None,
+            # En JDE la medida va en el código de artículo; acabados y opciones
+            # son segmentos del configurador.
+            "segmentos": {k: v for k, v in (("acabado_estructura", acabado_estructura),
+                                             ("acabado_frentes", acabado_frentes)) if v}}
     if meta.get("estandar"):
         prod["codigo"] = _resolve(codes["productos"].get(pk), acabado_estructura, acabado_frentes)
         if prod["codigo"] is None:
@@ -154,11 +158,14 @@ def assign_codes(spec: dict, acabado_estructura: str | None = None,
         q = h.get("qty", h.get("estimated_qty", 1))
         g = hws.setdefault(k, {"clave": k, "descripcion": JG_HARDWARE.get(k, k), "cantidad": 0})
         g["cantidad"] += q
+    # Los herrajes no están en la estructura de artículo de JDE: no se
+    # reclaman códigos; solo se usan si la tabla los trae.
     for g in hws.values():
         g["codigo"] = _resolve(codes["herrajes"].get(g["clave"]), acabado_estructura, acabado_frentes)
-        if g["codigo"] is None:
-            pending.append(g["clave"])
+        g["en_jde"] = g["codigo"] is not None
     result["herrajes"] = list(hws.values())
+    result["bultos"] = [{"numero": b["numero"], "bulto": b["bulto"], "nombre": b["nombre"]}
+                        for b in spec.get("bultos", [])]
 
     result["pendientes"] = sorted(set(pending))
     result["completo"] = not result["pendientes"]

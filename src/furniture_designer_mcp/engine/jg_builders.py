@@ -165,10 +165,10 @@ def build_jg_armario(W, H, D, t, opts, mat_key):
                     edges=["front"], edges_thin=["top", "bottom"]))
     parts.append(_p("lateral_der", "side", Dc, H, t, [W - t, y0, 0], mat_key,
                     edges=["front"], edges_thin=["top", "bottom"]))
-    parts.append(_p("fondo", "bottom", inner_w, Dc, t, [t, y0, 0], mat_key,
+    parts.append(_p("bajo", "bottom", inner_w, Dc, t, [t, y0, 0], mat_key,
                     edges=["top"], edges_thin=["bottom"]))
     top_mat = "jg_melamina_30" if tt >= 30 else mat_key
-    parts.append(_p("testero", "top_panel", inner_w, Dc, tt, [t, y0, H - tt], top_mat,
+    parts.append(_p("sobre", "top_panel", inner_w, Dc, tt, [t, y0, H - tt], top_mat,
                     edges=["top"], edges_thin=["bottom"]))
     inner_h = H - t - tt
     parts.append(_p("trasera", "back", inner_w, inner_h, tb, [t, D - tb, t],
@@ -308,8 +308,8 @@ def build_jg_armario_metalico(W, H, D, t, opts, mat_key):
     parts += [
         _p("lateral_izq", "side", Dc, body_h, ch, [0, y0, base_h], chapa),
         _p("lateral_der", "side", Dc, body_h, ch, [W - ch, y0, base_h], chapa),
-        _p("base", "bottom", W - 2 * ch, Dc, ch, [ch, y0, base_h], chapa),
-        _p("techo", "top_panel", W - 2 * ch, Dc, ch, [ch, y0, H - ch], chapa),
+        _p("bajo", "bottom", W - 2 * ch, Dc, ch, [ch, y0, base_h], chapa),
+        _p("sobre", "top_panel", W - 2 * ch, Dc, ch, [ch, y0, H - ch], chapa),
         _p("trasera", "back", W - 2 * ch, body_h - 2 * ch, ch, [ch, D - ch, base_h + ch], chapa),
     ]
     inner_h = body_h - 2 * ch
@@ -417,9 +417,9 @@ def build_jg_cajonera(W, H, D, t, opts, mat_key):
     parts += [
         _p("lateral_izq", "side", Dc, body_h, t, [0, y0, r], mat_key, edges=["front"], edges_thin=["bottom"]),
         _p("lateral_der", "side", Dc, body_h, t, [W - t, y0, r], mat_key, edges=["front"], edges_thin=["bottom"]),
-        _p("fondo", "bottom", inner_w, Dc, t, [t, y0, r], mat_key, edges_thin=["top"]),
+        _p("bajo", "bottom", inner_w, Dc, t, [t, y0, r], mat_key, edges_thin=["top"]),
         _p("trasera", "back", inner_w, body_h - t, tb, [t, D - tb, r + t], mat_key),
-        _p("tapa", "top_panel", W, D, tt, [0, 0, H - tt], "jg_melamina_30" if tt >= 30 else mat_key,
+        _p("sobre", "top_panel", W, D, tt, [0, 0, H - tt], "jg_melamina_30" if tt >= 30 else mat_key,
            edges=["top", "bottom", "left", "right"]),
     ]
 

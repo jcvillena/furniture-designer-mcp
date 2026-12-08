@@ -124,6 +124,8 @@ def test_jde_no_inventa_codigos_y_usa_tabla(tmp_path, monkeypatch):
     mat = next(m for m in jde["materiales"] if m["clave"] == "jg_melamina_19")
     assert mat["codigo"] == "MEL19B3"
     assert next(h for h in jde["herrajes"] if h["clave"] == "jg_falleba_3p")["codigo"] == "FALL3P"
+    # Los herrajes no son pendientes: no están en la estructura de JDE
+    assert "jg_bisagra_cazoleta_35" not in jde["pendientes"]
     # Sin acabado, un código con {ACABADO_ESTRUCTURA} queda pendiente
     assert assign_codes(spec)["producto"]["codigo"] is None
 
@@ -140,3 +142,22 @@ def test_tipos_antiguos_siguen_igual():
     spec = design("bookshelf", 80, 180, 30)
     assert spec["material"] == "melamine_16"
     assert validate_structure(spec)["status"] == "pass"
+
+
+def test_bultos_armario():
+    spec = design("jg_armario", 100, 194, 45)
+    nombres = [b["nombre"] for b in spec["bultos"]]
+    assert nombres[:2] == ["Juego de laterales", "Sobre y bajo"]
+    lat = spec["bultos"][0]
+    assert lat["piezas"] == ["lateral_izq", "lateral_der"] and lat["confirmado"]
+    sb = spec["bultos"][1]
+    assert set(sb["piezas"]) == {"sobre", "bajo"}
+    # Todas las piezas están en algún bulto
+    en_bultos = {pid for b in spec["bultos"] for pid in b["piezas"]}
+    assert en_bultos == {p["id"] for p in spec["parts"]}
+    assert lat["peso_estimado_kg"] > 5
+
+
+def test_bultos_mesa():
+    spec = design("jg_mesa", 160, 74, 80)
+    assert [b["bulto"] for b in spec["bultos"]][:3] == ["sobre", "patas", "vigas"]

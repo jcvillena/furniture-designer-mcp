@@ -148,6 +148,8 @@ def _generate_jg_spec(furniture_type, width, height, depth, material, opts) -> d
         "standards_applied": standards.get("name", furniture_type),
     }
     spec["section_labels"] = map_sections(spec) if meta["structure_kind"] == "cabinet" else {}
+    from .jg_bultos import agrupar_bultos
+    spec["bultos"] = agrupar_bultos(spec)
     from .jde_mapper import assign_codes
     spec["jde"] = assign_codes(spec, opts.get("acabado_estructura"), opts.get("acabado_frentes"))
     return spec

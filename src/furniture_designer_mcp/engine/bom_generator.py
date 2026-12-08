@@ -188,6 +188,7 @@ def _generate_jg_bom(spec: dict) -> dict:
                          "canto_04mm_m": summary["edge_banding_04mm_meters"],
                          "details": edge_details},
         "summary": summary,
+        "bultos": spec.get("bultos"),
         "jde": spec.get("jde"),
     }
 
