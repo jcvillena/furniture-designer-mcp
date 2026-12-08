@@ -2,6 +2,23 @@
 
 Todos los cambios notables de este proyecto se documentan en este archivo.
 
+## [0.2.0] — 2026-12-08
+
+### Adaptación JG Open Systems
+
+- Seis tipos de mueble de oficina: `jg_armario`, `jg_armario_metalico`, `jg_cajonera`, `jg_mesa`, `jg_bench` y `jg_mesa_reunion`, con datos de las fichas técnicas de jggroup.com
+- Detección de especiales (medidas fuera de serie, pata intermedia, sobre partido) y lista de supuestos a confirmar con Oficina Técnica
+- Materiales JG: melamina 19/30 (600 kg/m³) y chapa 0,8. Material por pieza (tablero, chapa, tubo, cristal) y cantos de 2 / 0,4 mm
+- Roles de estructura metálica (`metal_leg`, `metal_beam`, `metal_crossbar`, `metal_plate`) y `modesty_panel` en el visor 3D, en FreeCAD y en el validador
+- Validación JG: vano de estantes por material, vigas sin apoyo, holgura bajo viga (EN 527-1), archivo de cajonera, voladizo de columna
+- BOM JG: perfiles metálicos en metros, tableros por material y espesor, cantos 2 / 0,4 mm
+- Códigos JDE: `asignar_codigos_jde` y `plantilla_codigos_jde`, con tabla configurable (`JG_JDE_CODES_FILE`)
+- Montaje orientativo para mesas y armarios JG
+- Herramienta `get_jg_catalog`
+- `mcp` fijado a `<2`: con mcp 2.x ya no existe `mcp.server.fastmcp`
+- La cámara del visor 3D se abre un poco más lejos para encuadrar todo el mueble
+- Pruebas en `tests/test_jg.py`
+
 ## [0.1.1] — 2026-03-26
 
 ### Reporte HTML — Nuevas herramientas de visualizacion

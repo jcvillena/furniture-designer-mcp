@@ -107,3 +107,79 @@ ERGONOMIC_STANDARDS: dict = {
         ],
     },
 }
+
+# --- Estándares JG Open Systems (mobiliario de oficina) ---
+ERGONOMIC_STANDARDS.update({
+    "jg_armario": {
+        "name": "Armario de melamina JG (LP / 60-40)",
+        "height": {"min": 60, "max": 194, "default": 194, "series": [60, 75, 117, 156, 194]},
+        "depth": {"min": 45, "max": 45, "default": 45},
+        "width": {"min": 45, "max": 100, "default": 100, "series": [45, 80, 100]},
+        "level_height_mm": {"default": 380, "note": "Un nivel de archivo (archivador A4 de lomo 32 cm + holgura)"},
+        "notes": [
+            "Medidas fuera de serie = especial (Oficina Técnica).",
+            "Estructura, puertas y estantes en aglomerado melaminado 19 mm; estante reforzado 30 mm opcional.",
+            "Niveladores regulables desde el interior; falleba de 3 puntos en puertas batientes.",
+            "Niveles de archivo ≈ altura / 38 cm (194 → 5 niveles, 156 → 4, 117 → 3, 75 → 2).",
+        ],
+    },
+    "jg_armario_metalico": {
+        "name": "Armario metálico JG (Steelo / AMT)",
+        "height": {"min": 44.5, "max": 199.7, "default": 199.7,
+                   "series": [44.5, 50, 71.7, 106.7, 122.2, 161.7, 199.7]},
+        "depth": {"min": 45.4, "max": 45.4, "default": 45.4},
+        "width": {"min": 80, "max": 100, "default": 100, "series": [80, 100]},
+        "notes": [
+            "Chapa 0,8 mm epoxi; puertas por fuera de la estructura.",
+            "Niveladores Ø55 (70 kg) regulables con allen; ruedas Ø65 solo en W80 × H50.",
+            "Estantes metálicos carpetero 30 mm o fino 18 mm.",
+        ],
+    },
+    "jg_cajonera": {
+        "name": "Cajonera JG (CP / Qbuc)",
+        "height": {"min": 50, "max": 75, "default": 59, "note": "Rodante 59; pedestal a altura de mesa"},
+        "depth": {"min": 43, "max": 80, "default": 56},
+        "width": {"min": 30, "max": 42, "default": 42, "series": [30, 42]},
+        "file_drawer_min_inner_height_mm": {"default": 260, "note": "Carpeta colgante A4/folio"},
+        "notes": [
+            "CP-3R: 42 × 56 × 59 cm.",
+            "Cajón interior metálico, guías telescópicas 80 %, cierre centralizado.",
+            "La cajonera rodante debe pasar bajo la viga/sobre de la mesa (alto < 72 cm − 120 mm de viga si va bajo viga).",
+        ],
+    },
+    "jg_mesa": {
+        "name": "Mesa operativa JG (Adapta Plus / Adapta 2 Plus)",
+        "height": {"min": 74, "max": 75, "default": 74, "note": "Estructura 720 + sobre 19 (740) o 30 (750)"},
+        "depth": {"min": 60, "max": 100, "default": 80, "series": [60, 80]},
+        "width": {"min": 80, "max": 200, "default": 160, "series": [80, 100, 120, 140, 160, 180, 200]},
+        "leg_clearance_height": {"min": 62, "note": "EN 527-1 tipo A: espacio libre para piernas"},
+        "notes": [
+            "Pata U invertida: columnas 60×30×2, horizontal 45×45×2.",
+            "Doble viga 35×25×1,5 retranqueada 120 mm desde el sobre.",
+            "Más de 200 cm de largo: pata intermedia (especial).",
+            "UNE-EN 527-1/2/3.",
+        ],
+    },
+    "jg_bench": {
+        "name": "Bench JG (Adapta Plus, puestos enfrentados)",
+        "height": {"min": 74, "max": 75, "default": 74},
+        "depth": {"min": 120, "max": 200, "default": 163, "note": "2 puestos + separación central"},
+        "width": {"min": 120, "max": 720, "default": 320, "note": "Longitud total del bench"},
+        "notes": [
+            "Patas dobles en extremos y patas intermedias compartidas entre módulos.",
+            "Panel separador central opcional (melamina, acústico DUO/SLIM).",
+        ],
+    },
+    "jg_mesa_reunion": {
+        "name": "Mesa de reunión JG (Cuadrat / Adapta Plus)",
+        "height": {"min": 74, "max": 110, "default": 75, "note": "Cuadrat: 2 alturas (estándar y alta)"},
+        "depth": {"min": 80, "max": 160, "default": 120},
+        "width": {"min": 80, "max": 400, "default": 240},
+        "space_per_person_cm": {"default": 70},
+        "notes": [
+            "Cuadrat: columna 80×80×2 con base 600×600 de chapa 2 mm.",
+            "Una columna hasta ~140 × 140; dos columnas para rectangulares; tres a partir de ~280 cm.",
+            "70 cm de frente por persona.",
+        ],
+    },
+})

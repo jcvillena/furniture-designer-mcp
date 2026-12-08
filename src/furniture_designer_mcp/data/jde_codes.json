@@ -1,0 +1,12 @@
+{
+  "_leeme": [
+    "Tabla de códigos de artículo JDE de JG Open Systems usada por asignar_codigos_jde.",
+    "Rellena 'codigo' con el artículo JDE (2º número de artículo). Puedes usar {ACABADO_ESTRUCTURA} y {ACABADO_FRENTES} dentro del código (p. ej. 'AR10019445{ACABADO_ESTRUCTURA}').",
+    "Las claves de producto siguen el formato que devuelve plantilla_codigos_jde (p. ej. 'ARM|lp|puertas|W100|H194|D45').",
+    "Para no tocar el paquete, copia este fichero y apunta la variable de entorno JG_JDE_CODES_FILE a tu copia."
+  ],
+  "productos": {},
+  "materiales": {},
+  "perfiles": {},
+  "herrajes": {}
+}

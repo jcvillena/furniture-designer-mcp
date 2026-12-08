@@ -1356,6 +1356,8 @@ var ROLE_COLORS = {
     drawer_back: 0xb8a080, drawer_bottom: 0xd0c8b8,
     rail: 0x909090, back_rail: 0x909090, kickplate: 0x808080, kickplate_return: 0x808080,
     floor: 0xdeb887,
+    modesty_panel: 0xc8c8c0, metal_leg: 0x5a5f66, metal_beam: 0x666b73,
+    metal_crossbar: 0x666b73, metal_plate: 0x4d5258,
 };
 var DEFAULT_ROLE_COLOR = 0xc4a060;
 
@@ -1367,6 +1369,8 @@ var ROLE_RGB = {
     drawer_back: [160,140,110], drawer_bottom: [190,180,160],
     rail: [140,115,85], back_rail: [140,115,85], kickplate: [120,120,120], kickplate_return: [120,120,120],
     floor: [160,130,100],
+    modesty_panel: [200,200,192], metal_leg: [90,95,102], metal_beam: [102,107,115],
+    metal_crossbar: [102,107,115], metal_plate: [77,82,88],
 };
 
 // SVG piece class map
@@ -1387,6 +1391,8 @@ var ROLE_LABELS = {
     kickplate: 'Z\u00f3calo', kickplate_return: 'Retorno z\u00f3calo', divider: 'Divisi\u00f3n',
     drawer_front: 'Frente caj\u00f3n', drawer_side: 'Lat. caj\u00f3n',
     drawer_back: 'Tras. caj\u00f3n', drawer_bottom: 'Fondo caj\u00f3n',
+    modesty_panel: 'Delantal', metal_leg: 'Columna', metal_beam: 'Viga',
+    metal_crossbar: 'Trav. met\u00e1lico', metal_plate: 'Base met\u00e1lica',
 };
 
 var EDGE_COLOR = 0x94a3b8;
@@ -1406,6 +1412,8 @@ function boxDims(part) {
     if (role === 'drawer_bottom') return [w, h, t];
     if (role === 'rail' || role === 'back_rail' || role === 'kickplate') return [w, t, h];
     if (role === 'kickplate_return') return [t, w, h];
+    if (role === 'metal_leg' || role === 'metal_beam' || role === 'modesty_panel') return [w, t, h];
+    if (role === 'metal_crossbar') return [t, w, h];
     return [w, h, t];
 }
 
@@ -1417,6 +1425,8 @@ var EXPLOSION_OFFSET = {
     kickplate: {x:0,y:-180,z:0}, kickplate_return: {x:0,y:-180,z:0}, drawer_front: {x:0,y:0,z:-300},
     drawer_side: {x:0,y:0,z:-150}, drawer_back: {x:0,y:0,z:-100},
     drawer_bottom: {x:0,y:-60,z:-150}, floor: {x:0,y:-120,z:0},
+    modesty_panel: {x:0,y:0,z:200}, metal_leg: {x:0,y:-150,z:0}, metal_beam: {x:0,y:-80,z:0},
+    metal_crossbar: {x:0,y:-120,z:0}, metal_plate: {x:0,y:-200,z:0},
 };
 
 // ============================================================
@@ -1526,9 +1536,9 @@ function buildScene(canvasId, containerId, exploded) {
         var maxDim = Math.max(size.x, size.y, size.z);
         controls.target.copy(center);
         camera.position.set(
-            center.x + maxDim * 0.8,
-            center.y + maxDim * 0.5,
-            center.z - maxDim * 1.0
+            center.x + maxDim * 1.2,
+            center.y + maxDim * 0.75,
+            center.z - maxDim * 1.5
         );
         controls.update();
 

@@ -10,6 +10,7 @@ from ..knowledge.ergonomics import ERGONOMIC_STANDARDS
 from ..knowledge.materials import MATERIALS
 from ..knowledge.structural_rules import STRUCTURAL_RULES
 from .section_mapper import map_sections
+from .jg_builders import BUILDERS as JG_BUILDERS, DEFAULT_MATERIAL as JG_DEFAULT_MATERIAL
 
 # Safety limits for quantities
 MAX_SHELVES = 20
@@ -38,14 +39,20 @@ def generate_furniture_spec(
     width: float,
     height: float,
     depth: float,
-    material: str = "melamine_16",
+    material: str | None = None,
     options: dict | None = None,
 ) -> dict:
     """Generate a complete furniture specification.
 
     All input dimensions in cm. Output dimensions in mm for manufacturing.
+    Tipos JG (mobiliario de oficina): jg_armario, jg_armario_metalico,
+    jg_cajonera, jg_mesa, jg_bench, jg_mesa_reunion.
     """
     opts = dict(options) if options else {}
+    if furniture_type in JG_BUILDERS:
+        return _generate_jg_spec(furniture_type, width, height, depth, material, opts)
+    if material is None:
+        material = "melamine_16"
     mat = MATERIALS.get(material)
     if mat is None:
         raise ValueError(f"Unknown material: {material}")
@@ -100,6 +107,49 @@ def generate_furniture_spec(
     # Auto-generate section labels for natural language referencing
     spec["section_labels"] = map_sections(spec)
 
+    return spec
+
+
+def _generate_jg_spec(furniture_type, width, height, depth, material, opts) -> dict:
+    """Spec para los tipos de oficina JG (jg_*)."""
+    W, H, D = width * 10, height * 10, depth * 10
+    notes: list[str] = []
+    if material is None or material == "melamine_16":
+        material = JG_DEFAULT_MATERIAL.get(furniture_type)
+        if material is None:  # mesas: el sobre se deduce de la altura total
+            material = "jg_melamina_30" if abs(H - 750) <= 4 else "jg_melamina_19"
+    mat = MATERIALS.get(material)
+    if mat is None:
+        raise ValueError(f"Unknown material: {material}")
+    t = mat["thickness_mm"]
+    standards = ERGONOMIC_STANDARDS.get(furniture_type, ERGONOMIC_STANDARDS["general"])
+
+    parts, hardware, b_notes, meta = JG_BUILDERS[furniture_type](W, H, D, t, opts, material)
+    notes.extend(b_notes)
+    for sup in meta.get("supuestos", []):
+        notes.append(f"Supuesto: {sup}")
+    if not meta["estandar"]:
+        notes.append("ESPECIAL: " + "; ".join(meta["motivos_especial"]) + " → requiere cotización de Oficina Técnica.")
+
+    spec = {
+        "furniture_type": furniture_type,
+        "fabricante": "JG Open Systems",
+        "dimensions_cm": {"width": width, "height": height, "depth": depth},
+        "dimensions_mm": {"width": W, "height": H, "depth": D},
+        "material": material,
+        "material_thickness_mm": t,
+        "back_type": "full" if meta["structure_kind"] == "cabinet" else "none",
+        "structure_kind": meta["structure_kind"],
+        "jg": meta,
+        "options": opts,
+        "parts": parts,
+        "hardware": hardware,
+        "notes": notes,
+        "standards_applied": standards.get("name", furniture_type),
+    }
+    spec["section_labels"] = map_sections(spec) if meta["structure_kind"] == "cabinet" else {}
+    from .jde_mapper import assign_codes
+    spec["jde"] = assign_codes(spec, opts.get("acabado_estructura"), opts.get("acabado_frentes"))
     return spec
 
 

@@ -19,6 +19,12 @@ VALID_ROLES: set[str] = {
     "drawer_back",
     "drawer_bottom",
     "back_rail",
+    # JG oficina
+    "modesty_panel",
+    "metal_leg",
+    "metal_beam",
+    "metal_crossbar",
+    "metal_plate",
 }
 
 REQUIRED_PART_FIELDS: set[str] = {

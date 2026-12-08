@@ -37,6 +37,11 @@ _COLORS = {
     "drawer_back": (0.45, 0.60, 0.80, 1.0),
     "drawer_bottom": (0.55, 0.70, 0.88, 1.0),
     "back_rail": (0.70, 0.70, 0.70, 1.0),
+    "modesty_panel": (0.80, 0.80, 0.78, 1.0),
+    "metal_leg": (0.35, 0.37, 0.40, 1.0),
+    "metal_beam": (0.40, 0.42, 0.45, 1.0),
+    "metal_crossbar": (0.40, 0.42, 0.45, 1.0),
+    "metal_plate": (0.30, 0.32, 0.35, 1.0),
 }
 
 _DEFAULT_COLOR = (0.80, 0.70, 0.55, 1.0)
@@ -59,6 +64,11 @@ _ROLE_GROUPS = {
     "drawer_side": "Cajones",
     "drawer_back": "Cajones",
     "drawer_bottom": "Cajones",
+    "modesty_panel": "Delantales",
+    "metal_leg": "Estructura metálica",
+    "metal_beam": "Estructura metálica",
+    "metal_crossbar": "Estructura metálica",
+    "metal_plate": "Estructura metálica",
 }
 
 # -- Descriptive labels by role --
@@ -79,6 +89,11 @@ _ROLE_LABELS = {
     "drawer_side": "Lateral de cajón",
     "drawer_back": "Trasera de cajón",
     "drawer_bottom": "Fondo de cajón",
+    "modesty_panel": "Delantal",
+    "metal_leg": "Columna",
+    "metal_beam": "Viga",
+    "metal_crossbar": "Travesaño metálico",
+    "metal_plate": "Base metálica",
 }
 
 
@@ -133,6 +148,12 @@ def _box_dims(part: dict) -> tuple[float, float, float]:
     elif role == "kickplate_return":
         # Vertical panel perpendicular to X (like side) for kickplate frame
         # thin in X, depth in Y, height in Z
+        return (t, w, h)
+    elif role in ("metal_leg", "metal_beam", "modesty_panel"):
+        # JG: width=X, thickness=Y, height=Z
+        return (w, t, h)
+    elif role == "metal_crossbar":
+        # JG: tubo a lo largo de Y — width=largo Y, thickness=X, height=Z
         return (t, w, h)
     else:
         # Default: treat as horizontal

@@ -118,3 +118,8 @@ MATERIALS: dict = {
         ],
     },
 }
+
+# --- Materiales JG Open Systems ---
+from .jg_catalog import JG_MATERIALS as _JG_MATERIALS  # noqa: E402
+
+MATERIALS.update(_JG_MATERIALS)

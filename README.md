@@ -21,6 +21,56 @@ Convierte dimensiones y tipo de mueble en un paquete completo listo para fabrica
 <img width="1200" alt="reporte" src="https://github.com/user-attachments/assets/8218cef2-4624-49e2-856d-f965600ee53e" />
 
 
+## Adaptación JG Open Systems (mobiliario de oficina)
+
+Este fork añade seis tipos de mueble de oficina basados en las series de
+[JG Open Systems](https://www.jggroup.com), pensados para **especiales**:
+Oficina Técnica parte de una medida (de serie o no), obtiene despiece, BOM,
+cortes, montaje y desglose de códigos JDE, y el diseño avisa de todo lo que
+se sale de serie.
+
+| Tipo | Series | Qué genera |
+|---|---|---|
+| `jg_armario` | LP, 60/40 | Armario de melamina 19 mm: estantes, puertas, archivador, mixto o cristal. Divisiones automáticas por vano, niveles de archivo por altura, falleba, niveladores interiores |
+| `jg_armario_metalico` | Steelo, AMT | Chapa 0,8 mm epoxi; estantes carpetero 30 / fino 18, puertas metálicas o de melamina, cajones Stop Control, ruedas Ø65 (W80 H50) |
+| `jg_cajonera` | CP | Rodante o pedestal; 1C / 3C / 4C / C+A / 2C+A; cajón metálico, guías 80 %, cierre centralizado |
+| `jg_mesa` | Adapta Plus, Adapta 2 Plus | Pata en U (columnas 60×30×2, horizontal 45×45×2), doble viga 35×25×1,5 a 120 mm, sobre 19/30 (740/750 mm), delantal, top access, pata intermedia si pasa de 200 cm |
+| `jg_bench` | Adapta Plus | Puestos enfrentados, patas dobles compartidas, panel separador |
+| `jg_mesa_reunion` | Cuadrat, Adapta Plus | Columna 80×80×2 con base 600×600 (1, 2 o 3 columnas según largo) o patas Adapta |
+
+```
+design_furniture("jg_armario", 100, 194, 45, options={"tipo": "puertas", "acabado_estructura": "B3"})
+design_furniture("jg_mesa", 240, 75, 80)          # → especial: pata intermedia, sobre 30 mm
+design_furniture("jg_cajonera", 42, 59, 56, options={"configuracion": "C+A"})
+```
+
+Cada spec JG incluye un bloque `jg` (serie, `estandar`, `motivos_especial`,
+`supuestos`) y un bloque `jde`. Las piezas llevan material propio (tablero,
+chapa, tubo, cristal); el optimizador de corte solo recibe tablero del
+espesor principal y el BOM separa tableros, perfiles metálicos (metros por
+perfil), otras piezas y cantos de 2 mm / 0,4 mm.
+
+**Herramientas nuevas**
+
+- `get_jg_catalog(serie?)`: series, medidas de serie, opciones de cada tipo, acabados y herrajes, con enlace a la ficha técnica.
+- `asignar_codigos_jde(spec, acabado_estructura?, acabado_frentes?)`: artículo de producto (si es de serie) y códigos de materiales, perfiles y herrajes.
+- `plantilla_codigos_jde()`: plantilla con todas las claves para rellenar.
+
+**Códigos JDE.** El servidor no inventa códigos. Se leen de
+`src/furniture_designer_mcp/data/jde_codes.json` o del fichero de la variable
+de entorno `JG_JDE_CODES_FILE`. Un código puede llevar `{ACABADO_ESTRUCTURA}`
+o `{ACABADO_FRENTES}`. Lo que falte sale en `pendientes`. En un especial no
+hay artículo de producto: lo crea la aplicación de especiales.
+
+**Fuentes y supuestos.** Los datos salen de las fichas técnicas y catálogos
+públicos de jggroup.com (LP, 60/40, AMT, Steelo, CP, Adapta Plus, Cuadrat,
+Modul y la Guía de Producto). Lo que esas fichas no publican (espesor de
+traseras, retranqueos de pata, altura de delantal, separación del bench,
+gama de anchos de mesa, formato de tablero) se marca como *Supuesto
+(confirmar)* en las notas y en las advertencias de validación. Todo es
+configurable por `options`, y los valores están en
+`knowledge/jg_catalog.py` y `engine/jg_builders.py`.
+
 ## Flujo general
 
 ```
@@ -178,7 +228,7 @@ El frente se retranquea 5cm para que los pies no choquen. Los laterales del mueb
 
 Los paneles de MDF 3mm (respaldos, fondos de cajón) se filtran automáticamente del optimizador de cortes — se cortan de un stock diferente (tablero MDF, no melamina). El filtro actúa sobre roles `back`, `drawer_bottom`, y cualquier panel con espesor menor al material principal.
 
-## Herramientas (23 tools)
+## Herramientas (28 tools)
 
 ### Diseno
 

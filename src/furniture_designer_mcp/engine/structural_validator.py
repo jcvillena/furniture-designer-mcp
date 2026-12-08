@@ -16,6 +16,10 @@ def validate_structure(spec: dict) -> dict:
     Returns:
         Dict with: status ("pass"/"fail"), errors (list), warnings (list).
     """
+    if str(spec.get("furniture_type", "")).startswith("jg_"):
+        from .jg_validator import validate_jg
+        return validate_jg(spec)
+
     errors: list[dict] = []
     warnings: list[dict] = []
 

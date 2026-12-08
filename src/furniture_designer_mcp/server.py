@@ -11,6 +11,8 @@ from .knowledge.materials import MATERIALS
 from .knowledge.structural_rules import STRUCTURAL_RULES
 from .knowledge.hardware import HARDWARE_CATALOG
 from .knowledge.assembly_specs import ASSEMBLY_SPECS
+from .knowledge.jg_catalog import SERIES as JG_SERIES, ACABADOS as JG_ACABADOS, JG_HARDWARE, is_board_material
+from .engine.jde_mapper import assign_codes as _assign_jde, template as _jde_template, codes_file as _jde_codes_file
 from .knowledge.brief_formatters import (
     brief_standards,
     brief_material,
@@ -178,7 +180,12 @@ mcp = FastMCP(
     instructions=(
         "Professional furniture design server. Provides ergonomic standards, "
         "structural validation, cut optimization (2D bin packing), BOM generation, "
-        "and assembly instructions for cabinet-making."
+        "and assembly instructions for cabinet-making. "
+        "Adaptado a JG Open Systems (mobiliario de oficina): tipos jg_armario, "
+        "jg_armario_metalico, jg_cajonera, jg_mesa, jg_bench y jg_mesa_reunion con "
+        "datos de las fichas técnicas de jggroup.com, detección de especiales y "
+        "códigos JDE (get_jg_catalog, asignar_codigos_jde). Medidas de entrada en cm, "
+        "de fabricación en mm. Nunca inventar códigos JDE: lo que falte queda pendiente."
     ),
 )
 
@@ -194,7 +201,8 @@ def get_standards(ctx: Context, furniture_type: str, brief: bool = False) -> lis
 
     Args:
         furniture_type: One of: kitchen_base, kitchen_wall, closet, bookshelf,
-            desk, vanity, general
+            desk, vanity, general, jg_armario, jg_armario_metalico,
+            jg_cajonera, jg_mesa, jg_bench, jg_mesa_reunion
         brief: If true, return a compact summary instead of full JSON (saves tokens).
 
     Returns:
@@ -215,7 +223,7 @@ def get_material_specs(ctx: Context, material: str, brief: bool = False) -> list
 
     Args:
         material: One of: mdf_15, mdf_18, melamine_16, melamine_18, plywood_18,
-            solid_pine_20
+            solid_pine_20, jg_melamina_19, jg_melamina_30, jg_chapa_08
         brief: If true, return a compact summary instead of full JSON (saves tokens).
 
     Returns:
@@ -317,7 +325,7 @@ def design_furniture(
     width: float,
     height: float,
     depth: float,
-    material: str = "melamine_16",
+    material: str | None = None,
     options: dict | None = None,
     compact: bool = True,
 ) -> list[TextContent]:
@@ -329,12 +337,21 @@ def design_furniture(
 
     Args:
         furniture_type: One of: kitchen_base, kitchen_wall, closet, bookshelf,
-            desk, vanity
+            desk, vanity — or JG Open Systems office types: jg_armario,
+            jg_armario_metalico, jg_cajonera, jg_mesa, jg_bench, jg_mesa_reunion
+            (see get_jg_catalog for series, sizes and options)
         width: Total width in cm
         height: Total height in cm
         depth: Total depth in cm
-        material: Material key (default: melamine_16)
-        options: Optional overrides — e.g. {"num_shelves": 3, "has_drawers": true,
+        material: Material key. Default: melamine_16 for legacy types; for
+            jg_* types the series default (jg_melamina_19, jg_chapa_08,
+            jg_melamina_30; desks infer 19/30 mm top from total height 74/75).
+        options: JG types accept e.g. {"serie": "lp", "tipo": "puertas",
+            "num_cuerpos": 2, "estantes": "melamina_30", "base": "ruedas",
+            "configuracion": "2C+A", "delantal": true, "electrificacion": true,
+            "estructura": "cuadrat", "acabado_estructura": "B3",
+            "acabado_frentes": "RA"} (see get_jg_catalog).
+            Legacy types: optional overrides — e.g. {"num_shelves": 3, "has_drawers": true,
             "door_type": "double", "kickplate_height": 10,
             "back_type": "full"|"rails"|"none",
             "sections": [{"content": "hanging"}, {"content": "drawers+hanging", "num_drawers": 3}, {"content": "shelves", "num_shelves": 6}]}
@@ -365,6 +382,103 @@ def design_furniture(
     except Exception as e:
         logger.exception("design_furniture failed")
         return [TextContent(type="text", text=f"Error designing furniture: {e}")]
+
+
+# ---------------------------------------------------------------------------
+# JG Open Systems tools
+# ---------------------------------------------------------------------------
+
+
+@mcp.tool()
+def get_jg_catalog(ctx: Context, serie: str | None = None) -> list[TextContent]:
+    """Datos de producto JG Open Systems para diseñar mobiliario de oficina.
+
+    Args:
+        serie: Opcional — lp, 6040, steelo, amt, cp, qbuc, adapta_plus,
+            adapta_2_plus, modul, cuadrat. Sin serie devuelve el resumen de
+            series, tipos de mueble jg_*, opciones, acabados y herrajes.
+
+    Returns:
+        Materiales, medidas de serie, herrajes y fuentes (fichas técnicas de
+        jggroup.com). Lo marcado como "confirmar" no figura en la ficha pública.
+    """
+    if serie:
+        data = JG_SERIES.get(serie)
+        if data is None:
+            return [TextContent(type="text", text=f"Serie '{serie}' desconocida. Disponibles: {', '.join(JG_SERIES)}")]
+        return [TextContent(type="text", text=json.dumps(data, indent=2, ensure_ascii=False))]
+    resumen = {
+        "tipos": {
+            "jg_armario": {"series": ["lp", "6040"], "opciones": {
+                "tipo": "estantes | puertas | archivador | mixto | cristal",
+                "num_cuerpos": "int (por defecto según vano)", "num_niveles / num_estantes": "int",
+                "estantes": "melamina_19 | melamina_30 | metalico_32", "niveles_con_puerta": "int (mixto)",
+                "espesor_tapa": "19 | 30", "espesor_trasera": "mm"}},
+            "jg_armario_metalico": {"series": ["steelo", "amt"], "opciones": {
+                "tipo": "estantes | puertas | mixto | cajones", "frentes": "metal | melamina",
+                "estantes": "carpetero_30 | fino_18", "num_cajones": "int", "ruedas": "bool (W80 H50)"}},
+            "jg_cajonera": {"series": ["cp"], "opciones": {
+                "base": "ruedas | pedestal", "configuracion": "1C | 3C | 4C | C+A | 2C+A | lista",
+                "altura_archivo_mm": "mm", "altura_ruedas_mm": "mm", "espesor_tapa": "19 | 30"}},
+            "jg_mesa": {"series": ["adapta_plus", "adapta_2_plus"], "opciones": {
+                "delantal": "bool", "altura_delantal_mm": "mm", "electrificacion": "bool",
+                "tramo_max_mm": "mm (2000)", "sobre_partido": "bool"}},
+            "jg_bench": {"series": ["adapta_plus", "adapta_2_plus"], "opciones": {
+                "modulos": "int", "separacion_central_mm": "mm", "panel_separador": "bool",
+                "altura_panel_mm": "mm", "electrificacion": "bool"}},
+            "jg_mesa_reunion": {"series": ["cuadrat", "adapta_plus"], "opciones": {
+                "estructura": "cuadrat | adapta", "num_columnas": "int"}},
+            "todas": {"acabado_estructura": "código de acabado (B3, DP, RA...)",
+                      "acabado_frentes": "código de acabado"},
+        },
+        "series": {k: v.get("nombre") for k, v in JG_SERIES.items()},
+        "acabados": JG_ACABADOS,
+        "herrajes": JG_HARDWARE,
+    }
+    return [TextContent(type="text", text=json.dumps(resumen, indent=2, ensure_ascii=False))]
+
+
+@mcp.tool()
+def asignar_codigos_jde(
+    ctx: Context,
+    spec: dict,
+    acabado_estructura: str | None = None,
+    acabado_frentes: str | None = None,
+) -> list[TextContent]:
+    """Asigna códigos de artículo JDE a un diseño JG (producto, materiales, perfiles, herrajes).
+
+    Usa la tabla de códigos (data/jde_codes.json o JG_JDE_CODES_FILE). Nunca
+    inventa códigos: lo que no esté en la tabla sale en "pendientes". Si el
+    diseño es especial, no hay artículo de producto (lo crea la aplicación de
+    especiales) y se devuelve el desglose para el escandallo.
+
+    Args:
+        spec: Spec de design_furniture con furniture_type jg_*.
+        acabado_estructura: Código de acabado (p. ej. B3, DP, RA).
+        acabado_frentes: Código de acabado de puertas/frentes/sobre.
+    """
+    if err := _spec_error_response(spec):
+        return err
+    if not str(spec.get("furniture_type", "")).startswith("jg_"):
+        return [TextContent(type="text", text="Solo para diseños JG (furniture_type jg_*).")]
+    jde = _assign_jde(spec, acabado_estructura, acabado_frentes)
+    p = jde["producto"]
+    lines = [
+        f"Producto: {p['clave']} → {p['codigo'] or ('ESPECIAL' if not p['estandar'] else 'PENDIENTE')}",
+        f"Materiales: {len(jde['materiales'])} | Perfiles: {len(jde['perfiles'])} | Herrajes: {len(jde['herrajes'])}",
+        f"Pendientes de código ({len(jde['pendientes'])}): {', '.join(jde['pendientes']) or 'ninguno'}",
+        f"Tabla: {jde['fichero_codigos']}",
+    ]
+    return [TextContent(type="text", text="\n".join(lines)),
+            TextContent(type="text", text=json.dumps(jde, ensure_ascii=False))]
+
+
+@mcp.tool()
+def plantilla_codigos_jde(ctx: Context) -> list[TextContent]:
+    """Plantilla JSON con todas las claves (productos de serie, materiales, perfiles, herrajes)
+    para rellenar los códigos de artículo JDE. Guardarla y apuntar JG_JDE_CODES_FILE a ella."""
+    return [TextContent(type="text", text=f"Tabla activa: {_jde_codes_file()}"),
+            TextContent(type="text", text=json.dumps(_jde_template(), indent=2, ensure_ascii=False))]
 
 
 # ---------------------------------------------------------------------------
@@ -507,6 +621,10 @@ def _generate_assembly_steps(spec: dict) -> dict:
 
     Returns the assembly result dict.
     """
+    if str(spec.get("furniture_type", "")).startswith("jg_"):
+        from .engine.jg_assembly import jg_assembly_steps
+        return jg_assembly_steps(spec)
+
     parts = spec.get("parts", [])
     hardware = spec.get("hardware", [])
     furniture_type = spec.get("furniture_type", "general")
@@ -1300,10 +1418,17 @@ def _spec_to_cut_parts(spec: dict) -> list[dict]:
     """Convert spec parts to the format expected by optimize_cuts."""
     cut_parts = []
     t = spec.get("material_thickness_mm", 18)
+    is_jg = str(spec.get("furniture_type", "")).startswith("jg_")
     for p in spec.get("parts", []):
         role = p.get("role", "")
+        if is_jg:
+            # JG: solo tablero del espesor principal; chapa, tubo, cristal y
+            # otros espesores van aparte.
+            mat = p.get("material", spec.get("material"))
+            if not is_board_material(mat, MATERIALS) or abs(p.get("thickness_mm", 0) - t) > 0.5:
+                continue
         # Skip MDF/thin panels — they are cut from different stock
-        if role in ("back", "drawer_bottom") or p.get("thickness_mm", t) < t:
+        elif role in ("back", "drawer_bottom") or p.get("thickness_mm", t) < t:
             continue
         grain = "length"
         can_rotate = True
@@ -1327,7 +1452,7 @@ def generate_full_report(
     width: float,
     height: float,
     depth: float,
-    material: str = "melamine_16",
+    material: str | None = None,
     options: dict | None = None,
     comment: str = "",
     iteration_name: str = "",
@@ -1340,11 +1465,13 @@ def generate_full_report(
 
     Args:
         furniture_type: One of: kitchen_base, kitchen_wall, closet, bookshelf,
-            desk, vanity
+            desk, vanity — or JG Open Systems office types: jg_armario,
+            jg_armario_metalico, jg_cajonera, jg_mesa, jg_bench, jg_mesa_reunion
+            (see get_jg_catalog for series, sizes and options)
         width: Total width in cm
         height: Total height in cm
         depth: Total depth in cm
-        material: Material key (default: melamine_16)
+        material: Material key (default depends on type; see design_furniture)
         options: Optional overrides (same as design_furniture options)
         comment: Description for this iteration
         iteration_name: Label for this version (auto-generated if omitted)
@@ -1370,7 +1497,11 @@ def generate_full_report(
 
         # 4. Cut optimization
         cut_parts = _spec_to_cut_parts(spec)
-        cut_result = _optimize_cuts(parts=cut_parts)
+        if cut_parts:
+            cut_result = _optimize_cuts(parts=cut_parts)
+        else:
+            cut_result = {"sheets_needed": 0, "waste_percentage": 0, "total_pieces": 0,
+                          "sheets": [], "warnings": ["Sin piezas de tablero (estructura metálica)."]}
 
         # 5. Assembly
         assembly = _generate_assembly_steps(spec)
@@ -1401,7 +1532,7 @@ def generate_full_report(
 
         summary = (
             f"Reporte completo generado: {path}\n"
-            f"  Mueble: {furniture_type} {dims.get('width','?')}×{dims.get('height','?')}×{dims.get('depth','?')}cm ({material})\n"
+            f"  Mueble: {furniture_type} {dims.get('width','?')}×{dims.get('height','?')}×{dims.get('depth','?')}cm ({spec.get('material')})\n"
             f"  Validación: {v_status} ({v_errors} errores, {v_warnings} advertencias)\n"
             f"  Partes: {len(parts)} | Canteado: {edge_m}m\n"
             f"  Corte: {sheets} tableros, {waste}% desperdicio\n"
