@@ -118,7 +118,7 @@ def agrupar_bultos(spec: dict) -> list[dict]:
                                "espesor": u0[0]["thickness_mm"]} if len(u0) == 1 else None,
                 "peso_estimado_kg": round(sum(_peso_kg(p, default_mat) for p in u0), 1),
                 "peso_unitario": True,
-                "confirmado": False,
+                "confirmado": bid in BULTOS_CONFIRMADOS,
             })
     resto = [p for p in parts if p["id"] not in usados]
     if resto:

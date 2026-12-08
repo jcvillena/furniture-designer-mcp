@@ -166,7 +166,7 @@ def test_bultos_mesa():
     assert b["sobre"]["cantidad"] == 1 and not b["sobre"]["tercer_nivel"]
     assert b["patas"]["cantidad"] == 1 and b["patas"]["patas"] == 2 and b["patas"]["num_piezas"] == 6
     assert b["patas"]["nombre"].startswith("Juego de patas")
-    assert b["vigas"]["cantidad"] == 2
+    assert b["vigas"]["cantidad"] == 2 and b["vigas"]["confirmado"]
     assert not any(x["tercer_nivel"] for x in spec["bultos"])
 
 

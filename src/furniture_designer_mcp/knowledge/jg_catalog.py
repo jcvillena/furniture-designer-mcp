@@ -388,7 +388,7 @@ BULTOS: dict = {
 #             soldado. Se agrupan las unidades iguales con una cantidad.
 # En mesas el despiece de bultos lo da directamente la F3293.
 BULTO_MODO: dict = {"cabinet": "juego", "table": "unidad"}
-BULTOS_CONFIRMADOS = {"laterales", "sobre_bajo", "patas"}
+BULTOS_CONFIRMADOS = {"laterales", "sobre_bajo", "patas", "vigas", "sobre"}
 DENSIDAD_KG_M3 = {"jg_tubo_acero": 7850, "jg_chapa_acero": 7850, "jg_chapa_08": 7850,
                   "jg_cristal_securizado": 2500}
 
