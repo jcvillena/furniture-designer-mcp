@@ -506,7 +506,7 @@ def comparar_con_origen(
     plantilla, cambia bultos y piezas, crea un código nuevo y pone medidas de
     corte y cantos. Esta herramienta prepara esa información: qué bultos se
     reutilizan, cuáles cambian (nuevo código) y, pieza a pieza, medida acabada,
-    medida de corte, cantos y medida del origen.
+    medida de corte (= medida real), cantos y medida del origen.
 
     Args:
         furniture_type: jg_armario, jg_armario_metalico, jg_cajonera o jg_mesa

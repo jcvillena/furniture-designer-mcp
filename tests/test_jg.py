@@ -213,11 +213,11 @@ def test_medida_de_corte_y_cantos():
     lat = next(p for p in spec["parts"] if p["id"] == "lateral_izq")
     # canto 2 mm delantero (a lo largo del alto) y 0,4 arriba y abajo
     assert edge_length_mm(lat, "front") == lat["height_mm"]
+    # La medida de corte es la real: la canteadora fresa el canto
     mc = medida_corte(lat)
-    assert mc["ancho"] == lat["width_mm"] - 2
-    assert mc["alto"] == round(lat["height_mm"] - 0.8, 1)
+    assert (mc["ancho"], mc["alto"]) == (lat["width_mm"], lat["height_mm"])
     puerta = next(p for p in spec["parts"] if p["role"] == "door")
-    assert medida_corte(puerta)["ancho"] == puerta["width_mm"] - 4
+    assert medida_corte(puerta)["ancho"] == puerta["width_mm"]
 
 
 def test_comparar_especial_con_origen():

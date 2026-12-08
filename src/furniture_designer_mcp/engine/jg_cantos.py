@@ -37,16 +37,10 @@ def cantos(p: dict) -> list[dict]:
 
 
 def medida_corte(p: dict) -> dict:
-    """Medida de corte = medida acabada − espesor de los cantos que la cruzan.
+    """Medida de corte de la pieza.
 
-    No incluye sobremedida de canteadora ni de escuadrado (confirmar con
-    Oficina Técnica si se aplica en la base de datos técnica).
+    En JG la medida de corte es la medida real (acabada): la canteadora
+    fresa el ancho del canto antes de aplicarlo, así que la pieza no se
+    corta más pequeña para compensar los cantos.
     """
-    w, h = p["width_mm"], p["height_mm"]
-    for field, mm in CANTO_MM.items():
-        for e in p.get(field) or []:
-            if edge_runs_along_width(p, e):
-                h -= mm
-            else:
-                w -= mm
-    return {"ancho": round(w, 1), "alto": round(h, 1), "espesor": p["thickness_mm"]}
+    return {"ancho": p["width_mm"], "alto": p["height_mm"], "espesor": p["thickness_mm"]}

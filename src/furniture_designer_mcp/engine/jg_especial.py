@@ -152,5 +152,5 @@ def comparar(especial: dict, origen: dict) -> dict:
         "resumen_bultos": resumen,
         "bultos": bultos,
         "herrajes_cambian": herrajes,
-        "nota_corte": "Medida de corte = acabada − cantos (2 / 0,4 mm). Sin sobremedida de canteadora (confirmar).",
+        "nota_corte": "Medida de corte = medida real (la canteadora fresa el ancho del canto antes de aplicarlo).",
     }
