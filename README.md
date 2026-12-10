@@ -31,7 +31,7 @@ se sale de serie.
 
 | Tipo | Series | Qué genera |
 |---|---|---|
-| `jg_armario` | LP, 60/40 | Armario de melamina 19 mm: estantes, puertas, archivador, mixto o cristal. Divisiones automáticas por vano, niveles de archivo por altura, falleba, niveladores interiores |
+| `jg_armario` | LP (medidas y códigos de JDE), 60/40 | Armario de melamina 19 mm: estantes, puertas, archivador, mixto o cristal. Divisiones automáticas por vano, niveles de archivo por altura, falleba, niveladores interiores |
 | `jg_armario_metalico` | Steelo, AMT | Chapa 0,8 mm epoxi; estantes carpetero 30 / fino 18, puertas metálicas o de melamina, cajones Stop Control, ruedas Ø65 (W80 H50) |
 | `jg_cajonera` | CP | Rodante o pedestal; 1C / 3C / 4C / C+A / 2C+A; cajón metálico, guías 80 %, cierre centralizado |
 | `jg_mesa` | Adapta Plus, Adapta 2 Plus | Pata en U (columnas 60×30×2, horizontal 45×45×2), doble viga 35×25×1,5 a 120 mm, sobre 19/30 (740/750 mm), delantal, top access, pata intermedia si pasa de 200 cm |
@@ -57,7 +57,7 @@ perfil), otras piezas y cantos de 2 mm / 0,4 mm.
 - `plantilla_codigos_jde()`: plantilla con todas las claves para rellenar.
 - `comparar_con_origen(tipo, ancho, alto, fondo, options?, origen?)`: prepara un especial igual que la aplicación de especiales. Parte del producto de serie más cercano (o del origen que indiques) y dice qué bultos se reutilizan (mismo código), cuáles cambian (código nuevo) y cuáles son nuevos o desaparecen. De cada pieza da la medida acabada, la medida de corte (la medida real: la canteadora fresa el ancho del canto antes de aplicarlo), los cantos y la medida en el origen. También indica qué herrajes cambian.
 
-**Códigos JDE.** El servidor no inventa códigos. Se leen de
+**Códigos JDE.** En LP los códigos se generan con la nomenclatura real de JDE: configurado `LP-200A`; bultos `3LP-JC200/B3`, `3LP-JSB90/B3`, `3LP-T200/B3`, `3LP-PA.45/B3/ADB3` y `LP-EM/B3`. La letra del configurado (A/B/C/D) está deducida. Para el resto de series, el servidor no inventa códigos. Se leen de
 `src/furniture_designer_mcp/data/jde_codes.json` o del fichero de la variable
 de entorno `JG_JDE_CODES_FILE`. Un código puede llevar `{ACABADO_ESTRUCTURA}`
 o `{ACABADO_FRENTES}`. Lo que falte sale en `pendientes`. En un especial no

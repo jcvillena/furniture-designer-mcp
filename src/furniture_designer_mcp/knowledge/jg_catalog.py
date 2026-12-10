@@ -157,22 +157,26 @@ ACABADOS: dict = {
 SERIES: dict = {
     # ---------------- Almacenaje de melamina ----------------
     "lp": {
-        "nombre": "LP system — armarios de melamina",
+        "nombre": "LP / LM PLUS — armarios de melamina (serie JDE LMP)",
         "familia": "armario",
         "builder": "jg_armario",
         "estructura": "Aglomerado 19 mm alta densidad (600 kg/m³), melamina ambas caras, canto PVC 0,4 y 2 mm",
-        "puertas": "Aglomerado 19 mm melaminado, canto PVC 2 mm; opción cristal securizado",
-        "estantes": ["melamina 19 mm", "melamina 30 mm", "metálico 32 mm con guía para carpetas colgantes"],
+        "puertas": "Aglomerado 19 mm melaminado, canto PVC 2 mm; hojas de 45 cm",
+        "estantes": ["melamina 19 mm (LP-EM)", "melamina 30 mm (LP-E45/E90.30.ML)", "estante consulta metálico (LP-EC)"],
         "base": "Niveladores regulables desde el interior",
         "cerradura": "Falleba de 3 puntos de anclaje, llave abisagrada + llave fija",
-        "tipologias": ["estantes", "archivador", "puertas", "mixto", "cristal"],
-        "anchos_cm": [45, 80, 100],
-        "anchos_nota": "45 cm solo en estantes y puertas batientes",
-        "profundidad_cm": 45,
-        "alturas_cm": [60, 75, 117, 156, 194],
-        "medidas_confirmar": True,
-        "medidas_nota": "La ficha LP no publica medidas: se toman las del sistema 60/40 (W80/100 × D45 × H60/72-75/117/156/194).",
-        "fuente": FUENTES["lp"],
+        "tipologias": ["estantes", "puertas", "mixto"],
+        # Datos de JDE (configurados LP-072…LP-200, mm 720/740/1450/1600/2000 × 900/450 × 440)
+        "anchos_cm": [45, 90],
+        "profundidad_cm": 44,
+        "alturas_cm": [72, 74, 145, 160, 200],
+        "configurados": "LP-{alto}[.45][A|B|C|D]: sin letra = sin puertas; A/B/C = puertas de 200/160/145; D = puertas bajas",
+        "segmentos": ["COLOR LATERALES", "COLOR SOBRE Y BAJO", "COLOR PUERTA", "COLOR TRASERA", "TIRADOR"],
+        "tiradores": {"ADB3": "Adapta blanco", "ADPT": "Adapta aluminio", "COAL": "Corporativo aluminio",
+                      "COAN": "Corporativo antracita", "COB3": "Corporativo blanco", "COGD": "Corporativo dauphin",
+                      "CONE": "Corporativo negro"},
+        "acabados": ["A1", "AA", "AL", "B3", "DP", "H5", "NE", "NO", "NS", "R6", "RA", "RC", "RZ", "TI"],
+        "fuente": "JDE (MCP jg-jde-pedidos: buscar_articulo / ficha_articulo / piezas_bulto) + ficha técnica LP",
     },
     "6040": {
         "nombre": "60/40 — almacenaje laminado front-office",
@@ -365,12 +369,12 @@ def is_board_material(material_key: str | None, materials: dict | None = None) -
 
 BULTOS: dict = {
     "cabinet": [
-        ("laterales", "Juego de laterales", ["side"]),
+        ("laterales", "Juego de costados", ["side"]),
         ("sobre_bajo", "Sobre y bajo", ["top_panel", "bottom"]),
         ("trasera", "Trasera", ["back"]),
-        ("divisiones", "Divisiones", ["divider"]),
-        ("estantes", "Estantes", ["shelf"]),
-        ("puertas", "Juego de puertas", ["door"]),
+        ("divisiones", "División", ["divider"]),
+        ("estantes", "Estante", ["shelf"]),
+        ("puertas", "Puerta", ["door"]),
         ("frentes", "Frentes de cajón", ["drawer_front"]),
     ],
     "table": [
@@ -388,7 +392,11 @@ BULTOS: dict = {
 #             soldado. Se agrupan las unidades iguales con una cantidad.
 # En mesas el despiece de bultos lo da directamente la F3293.
 BULTO_MODO: dict = {"cabinet": "juego", "table": "unidad"}
-BULTOS_CONFIRMADOS = {"laterales", "sobre_bajo", "patas", "vigas", "sobre"}
+# Excepciones por bulto (JDE LP: la trasera, cada puerta y cada estante son
+# bultos sueltos; juego de costados y juego de sobre y bajo, juegos).
+BULTO_MODO_POR_BULTO: dict = {"trasera": "unidad", "puertas": "unidad", "estantes": "unidad",
+                              "divisiones": "unidad"}
+BULTOS_CONFIRMADOS = {"laterales", "sobre_bajo", "patas", "vigas", "sobre", "trasera", "puertas"}
 DENSIDAD_KG_M3 = {"jg_tubo_acero": 7850, "jg_chapa_acero": 7850, "jg_chapa_08": 7850,
                   "jg_cristal_securizado": 2500}
 

@@ -233,8 +233,12 @@ def build_jg_armario(W, H, D, t, opts, mat_key):
     if has_doors:
         door_top = H - 2 if tipo != "mixto" else t + inner_h * door_levels / levels + shelf_t / 2
         door_h = door_top - 2
-        leaves_per_bay = 2 if bay_w > 600 else 1
-        n_leaves = n_bays * leaves_per_bay
+        if serie == "lp":
+            # JDE: las puertas LP son hojas de 45 cm (3LP-P?.45)
+            n_leaves = max(1, round(W / 450))
+        else:
+            leaves_per_bay = 2 if bay_w > 600 else 1
+            n_leaves = n_bays * leaves_per_bay
         door_w = (W - GAP_PUERTA * (n_leaves - 1)) / n_leaves
         for i in range(n_leaves):
             dx = i * (door_w + GAP_PUERTA)
@@ -250,6 +254,7 @@ def build_jg_armario(W, H, D, t, opts, mat_key):
             meta["supuestos"].append("Puerta baja (<100 cm): cerradura de 1 punto en lugar de falleba (confirmar)")
         if tipo == "mixto":
             notes.append(f"Mixto: puertas en los {door_levels} niveles inferiores, resto abierto.")
+        meta["puerta_alto_mm"] = round(door_h, 1)
 
     hw.append({"type": "jg_nivelador_interior", "qty": 4 + 2 * (n_bays - 1)})
     hw.append({"type": "jg_herrajes_union_melamina", "estimated_qty": 4 * (4 + 2 * (n_bays - 1))})
@@ -257,12 +262,11 @@ def build_jg_armario(W, H, D, t, opts, mat_key):
     # --- Serie / especial ---
     if serie in ("lp", "6040"):
         _check_serie(meta, "Ancho", W, s.get("anchos_cm"))
-        if _nearest(H, [72, 73, 74, 75]) is None:
-            _check_serie(meta, "Alto", H, s.get("alturas_cm"))
+        _check_serie(meta, "Alto", H, s.get("alturas_cm"))
         _check_serie(meta, "Fondo", D, [s.get("profundidad_cm", 45)])
-        if abs(W - 450) <= TOL_MM and tipo not in ("estantes", "puertas"):
+        if serie == "lp" and tipo not in s.get("tipologias", []):
             meta["estandar"] = False
-            meta["motivos_especial"].append("Ancho 45 solo existe en estantes y puertas batientes")
+            meta["motivos_especial"].append(f"Tipología '{tipo}' no existe en LP de serie")
     if H > 1600:
         notes.append("Armario alto: unir a armarios contiguos o fijar a pared en zonas de paso.")
     notes.append(f"Serie {meta['serie_nombre']}. Estructura {t} mm, canto 2 mm vistos / 0,4 mm ocultos.")

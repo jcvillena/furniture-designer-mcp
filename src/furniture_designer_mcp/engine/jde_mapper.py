@@ -98,7 +98,8 @@ def assign_codes(spec: dict, acabado_estructura: str | None = None,
             "segmentos": {k: v for k, v in (("acabado_estructura", acabado_estructura),
                                              ("acabado_frentes", acabado_frentes)) if v}}
     if meta.get("estandar"):
-        prod["codigo"] = _resolve(codes["productos"].get(pk), acabado_estructura, acabado_frentes)
+        prod["codigo"] = (_resolve(codes["productos"].get(pk), acabado_estructura, acabado_frentes)
+                          or lp_codigo_producto(spec))
         if prod["codigo"] is None:
             pending.append(pk)
     else:
@@ -232,16 +233,16 @@ def bulto_key(spec: dict, bulto: str) -> str:
 def _codigo_bulto(base: str, acabado: str | None, variante: str | None) -> str:
     code = base
     if acabado:
-        code += f"/{acabado.lower()}"
+        code += f"/{acabado.upper()}"
     if variante:
-        code += f"/{variante.lower()}"
+        code += f"/{variante.upper()}"
     return code
 
 
 def _bultos(spec, codes, acab_e, acab_f, variantes, pending) -> list[dict]:
     """Bultos = artículos directos JDE: <código base>/<acabado>[/<variante>].
 
-    p. ej. sobre/ne/i → acabado negro, mecanizado izquierdo.
+    p. ej. 3LP-JC200/B3, 3LP-PA.45/B3/ADB3 (como en JDE, en mayúsculas).
     """
     from ..knowledge.jg_catalog import BULTOS_ACABADO_FRENTES
     out = []
@@ -258,8 +259,12 @@ def _bultos(spec, codes, acab_e, acab_f, variantes, pending) -> list[dict]:
                 key = f"BULTO|{serie}|viga|L{_n(m['ancho']/10)}"
         entry = codes["bultos"].get(key)
         base = entry.get("codigo") if isinstance(entry, dict) else entry
+        if not base:
+            base = lp_codigo_base_bulto(spec, b)
         acab = (acab_f or acab_e) if b["bulto"] in BULTOS_ACABADO_FRENTES else acab_e
         var = variantes.get(b["bulto"]) or (entry.get("variante") if isinstance(entry, dict) else None)
+        if b["bulto"] == "puertas" and not var:
+            var = (spec.get("options") or {}).get("tirador")
         item = {"numero": b["numero"], "bulto": b["bulto"], "nombre": b["nombre"], "clave": key,
                 "cantidad": b.get("cantidad", 1), "tercer_nivel": b.get("tercer_nivel", False),
                 "codigo_base": base or None, "acabado": acab, "variante": var, "codigo": None}
@@ -273,3 +278,59 @@ def _bultos(spec, codes, acab_e, acab_f, variantes, pending) -> list[dict]:
             item["nota"] = "Falta el acabado"
         out.append(item)
     return out
+
+
+# ---------------------------------------------------------------------------
+# Códigos LP generados a partir de la nomenclatura de JDE (serie LMP).
+# Fuente: JDE vía MCP jg-jde-pedidos (dic 2026). La letra del configurado
+# (A/B/C/D) está deducida de los códigos existentes.
+# ---------------------------------------------------------------------------
+LP_ALTOS_COSTADO = {72, 145, 160, 200}
+LP_LETRA_PUERTA = {200: "A", 160: "B", 145: "C"}
+
+
+def _lp_h(spec) -> int:
+    return int(round(spec["dimensions_cm"]["height"]))
+
+
+def _lp_w45(spec) -> bool:
+    return abs(spec["dimensions_cm"]["width"] - 45) < 1
+
+
+def lp_codigo_producto(spec) -> str | None:
+    meta = spec.get("jg", {})
+    if meta.get("serie") != "lp" or not meta.get("estandar"):
+        return None
+    h = _lp_h(spec)
+    tipo = meta.get("tipo")
+    suf = ""
+    if tipo == "puertas":
+        suf = LP_LETRA_PUERTA.get(h, "D")
+    elif tipo == "mixto":
+        suf = "D"
+    return f"LP-{h:03d}{'.45' if _lp_w45(spec) else ''}{suf}"
+
+
+def lp_codigo_base_bulto(spec, bulto: dict) -> str | None:
+    if spec.get("jg", {}).get("serie") != "lp":
+        return None
+    h, w45 = _lp_h(spec), _lp_w45(spec)
+    b = bulto["bulto"]
+    if b == "laterales":
+        return f"3LP-JC{h:03d}" if h in LP_ALTOS_COSTADO else None
+    if b == "sobre_bajo":
+        return "3LP-JSB45" if w45 else ("3LP-JSB90" if abs(spec["dimensions_cm"]["width"] - 90) < 1 else None)
+    if b == "trasera":
+        return f"3LP-T{h:03d}{'.45' if w45 else ''}" if h in LP_ALTOS_COSTADO else None
+    if b == "puertas":
+        tipo = spec.get("jg", {}).get("tipo")
+        letra = "D" if tipo == "mixto" or h < 100 else LP_LETRA_PUERTA.get(h)
+        return f"3LP-P{letra}.45" if letra else None
+    if b == "estantes":
+        m = bulto.get("medidas_mm") or {}
+        esp = m.get("espesor")
+        if esp == 30:
+            return "LP-E45.30.ML" if w45 else "LP-E90.30.ML"
+        if esp == 19 and not w45:
+            return "LP-EM"
+    return None

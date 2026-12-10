@@ -112,15 +112,16 @@ ERGONOMIC_STANDARDS: dict = {
 ERGONOMIC_STANDARDS.update({
     "jg_armario": {
         "name": "Armario de melamina JG (LP / 60-40)",
-        "height": {"min": 60, "max": 194, "default": 194, "series": [60, 75, 117, 156, 194]},
-        "depth": {"min": 45, "max": 45, "default": 45},
-        "width": {"min": 45, "max": 100, "default": 100, "series": [45, 80, 100]},
+        "height": {"min": 72, "max": 200, "default": 200, "series": [72, 74, 145, 160, 200]},
+        "depth": {"min": 44, "max": 44, "default": 44},
+        "width": {"min": 45, "max": 90, "default": 90, "series": [45, 90]},
         "level_height_mm": {"default": 380, "note": "Un nivel de archivo (archivador A4 de lomo 32 cm + holgura)"},
         "notes": [
             "Medidas fuera de serie = especial (Oficina Técnica).",
             "Estructura, puertas y estantes en aglomerado melaminado 19 mm; estante reforzado 30 mm opcional.",
             "Niveladores regulables desde el interior; falleba de 3 puntos en puertas batientes.",
-            "Niveles de archivo ≈ altura / 38 cm (194 → 5 niveles, 156 → 4, 117 → 3, 75 → 2).",
+            "LP (JDE): configurados LP-072…LP-200, 900/450 × 440 mm; puertas en hojas de 45.",
+            "Niveles de archivo ≈ altura / 38 cm (200 → 5 niveles, 160 → 4, 72 → 2) (confirmar).",
         ],
     },
     "jg_armario_metalico": {

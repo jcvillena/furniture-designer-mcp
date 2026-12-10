@@ -11,11 +11,11 @@ from furniture_designer_mcp.engine.spec_validator import validate_spec
 from furniture_designer_mcp.engine.structural_validator import validate_structure
 
 CASES = [
-    ("jg_armario", 100, 194, 45, {}),
-    ("jg_armario", 100, 117, 45, {"tipo": "archivador"}),
-    ("jg_armario", 80, 156, 45, {"tipo": "mixto"}),
-    ("jg_armario", 80, 75, 45, {"tipo": "cristal"}),
-    ("jg_armario", 45, 194, 45, {"tipo": "estantes"}),
+    ("jg_armario", 90, 200, 44, {}),
+    ("jg_armario", 90, 160, 44, {"tipo": "estantes"}),
+    ("jg_armario", 90, 200, 44, {"tipo": "mixto"}),
+    ("jg_armario", 90, 72, 44, {}),
+    ("jg_armario", 45, 145, 44, {"tipo": "estantes"}),
     ("jg_armario_metalico", 100, 199.7, 45.4, {}),
     ("jg_armario_metalico", 80, 50, 45.4, {"tipo": "cajones", "ruedas": True}),
     ("jg_cajonera", 42, 59, 56, {}),
@@ -47,7 +47,7 @@ def test_medidas_de_serie_no_son_especial(ftype, w, h, d, opts):
 
 
 def test_armario_ancho_fuera_de_serie_es_especial_y_lleva_division():
-    spec = design("jg_armario", 160, 156, 45, None, {"tipo": "puertas"})
+    spec = design("jg_armario", 160, 160, 44, None, {"tipo": "puertas"})
     assert not spec["jg"]["estandar"]
     assert any(p["role"] == "divider" for p in spec["parts"])
     assert sum(1 for p in spec["parts"] if p["role"] == "door") == 4
@@ -55,8 +55,8 @@ def test_armario_ancho_fuera_de_serie_es_especial_y_lleva_division():
 
 
 def test_armario_niveles_por_altura():
-    for h, niveles in ((194, 5), (156, 4), (117, 3), (75, 2)):
-        spec = design("jg_armario", 100, h, 45, None, {"tipo": "estantes"})
+    for h, niveles in ((200, 5), (160, 4), (145, 4), (72, 2)):
+        spec = design("jg_armario", 90, h, 44, None, {"tipo": "estantes"})
         shelves = [p for p in spec["parts"] if p["role"] == "shelf"]
         assert len(shelves) == niveles - 1, h
 
@@ -106,10 +106,9 @@ def test_armario_metalico_sin_corte_de_tablero():
 
 
 def test_jde_no_inventa_codigos_y_usa_tabla(tmp_path, monkeypatch):
-    spec = design("jg_armario", 100, 194, 45)
+    spec = design("jg_armario", 90, 200, 44)
     jde = assign_codes(spec)
-    assert jde["producto"]["codigo"] is None
-    assert product_key(spec) in jde["pendientes"]
+    assert jde["producto"]["codigo"] == "LP-200A"  # generado con la nomenclatura JDE
 
     table = {
         "productos": {product_key(spec): {"codigo": "AR100194{ACABADO_ESTRUCTURA}"}},
@@ -120,14 +119,14 @@ def test_jde_no_inventa_codigos_y_usa_tabla(tmp_path, monkeypatch):
     f.write_text(json.dumps(table), encoding="utf-8")
     monkeypatch.setenv("JG_JDE_CODES_FILE", str(f))
     jde = assign_codes(spec, acabado_estructura="B3")
-    assert jde["producto"]["codigo"] == "AR100194B3"
+    assert jde["producto"]["codigo"] == "AR100194B3"  # la tabla manda sobre el generador
     mat = next(m for m in jde["materiales"] if m["clave"] == "jg_melamina_19")
     assert mat["codigo"] == "MEL19B3"
     assert next(h for h in jde["herrajes"] if h["clave"] == "jg_falleba_3p")["codigo"] == "FALL3P"
     # Los herrajes no son pendientes: no están en la estructura de JDE
     assert "jg_bisagra_cazoleta_35" not in jde["pendientes"]
-    # Sin acabado, un código con {ACABADO_ESTRUCTURA} queda pendiente
-    assert assign_codes(spec)["producto"]["codigo"] is None
+    # Sin acabado, el código de la tabla no se puede resolver y se usa el generador
+    assert assign_codes(spec)["producto"]["codigo"] == "LP-200A"
 
 
 def test_especial_sin_codigo_de_producto():
@@ -146,9 +145,9 @@ def test_tipos_antiguos_siguen_igual():
 
 
 def test_bultos_armario():
-    spec = design("jg_armario", 100, 194, 45)
+    spec = design("jg_armario", 90, 200, 44)
     nombres = [b["nombre"] for b in spec["bultos"]]
-    assert nombres[:2] == ["Juego de laterales", "Sobre y bajo"]
+    assert nombres[:2] == ["Juego de costados", "Sobre y bajo"]
     lat = spec["bultos"][0]
     assert lat["piezas"] == ["lateral_izq", "lateral_der"] and lat["confirmado"]
     sb = spec["bultos"][1]
@@ -171,7 +170,7 @@ def test_bultos_mesa():
 
 
 def test_tercer_nivel_solo_en_juegos():
-    spec = design("jg_armario", 100, 194, 45)
+    spec = design("jg_armario", 90, 200, 44)
     b = {x["bulto"]: x for x in spec["bultos"]}
     assert b["laterales"]["tercer_nivel"] and b["sobre_bajo"]["tercer_nivel"]
     assert not b["trasera"]["tercer_nivel"]  # una sola pieza: el bulto es la pieza
@@ -194,15 +193,15 @@ def test_codigos_de_bulto(tmp_path, monkeypatch):
     monkeypatch.setenv("JG_JDE_CODES_FILE", str(f))
     jde = assign_codes(spec, acabado_estructura="NE")
     sobre = next(b for b in jde["bultos"] if b["bulto"] == "sobre")
-    assert sobre["codigo"] == "SOBRE/ne/i"
+    assert sobre["codigo"] == "SOBRE/NE/I"
     patas = next(b for b in jde["bultos"] if b["bulto"] == "patas")
     assert patas["codigo"] is None and patas["clave"] in jde["pendientes"]
 
 
 def test_bulto_laterales_compartido_entre_anchos():
     from furniture_designer_mcp.engine.jde_mapper import bulto_key
-    a = design("jg_armario", 80, 194, 45)
-    b = design("jg_armario", 100, 194, 45)
+    a = design("jg_armario", 45, 200, 44)
+    b = design("jg_armario", 90, 200, 44)
     assert bulto_key(a, "laterales") == bulto_key(b, "laterales")
     assert bulto_key(a, "sobre_bajo") != bulto_key(b, "sobre_bajo")
 
@@ -222,9 +221,9 @@ def test_medida_de_corte_y_cantos():
 
 def test_comparar_especial_con_origen():
     from furniture_designer_mcp.engine.jg_especial import comparar, origen_mas_cercano
-    esp = design("jg_armario", 100, 210, 45)
+    esp = design("jg_armario", 90, 210, 44)
     o = origen_mas_cercano(esp)
-    assert o == {"width": 100, "height": 194, "depth": 45}
+    assert o == {"width": 90, "height": 200, "depth": 44}
     ori = design("jg_armario", o["width"], o["height"], o["depth"])
     res = comparar(esp, ori)
     b = {x["bulto"]: x for x in res["bultos"]}
@@ -232,7 +231,7 @@ def test_comparar_especial_con_origen():
     assert b["sobre_bajo"]["estado"] == "igual"
     assert b["laterales"]["estado"] == "modificado"
     lat = b["laterales"]["piezas"][0]
-    assert lat["estado"] == "modificada" and lat["origen"]["medida_acabada_mm"]["alto"] == 1940
+    assert lat["estado"] == "modificada" and lat["origen"]["medida_acabada_mm"]["alto"] == 2000
     assert lat["medida_acabada_mm"]["alto"] == 2100
 
 
@@ -246,3 +245,18 @@ def test_comparar_mesa():
     assert b["patas"]["estado"] == "igual"       # mismo fondo: mismas patas
     assert b["sobre"]["estado"] == "modificado"
     assert b["vigas"]["estado"] == "modificado"
+
+
+def test_codigos_lp_de_jde():
+    spec = design("jg_armario", 90, 200, 44, None, {"acabado_estructura": "B3", "tirador": "ADB3"})
+    jde = spec["jde"]
+    assert jde["producto"]["codigo"] == "LP-200A"
+    b = {x["bulto"]: x for x in jde["bultos"]}
+    assert b["laterales"]["codigo"] == "3LP-JC200/B3"
+    assert b["sobre_bajo"]["codigo"] == "3LP-JSB90/B3"
+    assert b["trasera"]["codigo"] == "3LP-T200/B3"
+    assert b["puertas"]["codigo"] == "3LP-PA.45/B3/ADB3" and b["puertas"]["cantidad"] == 2
+    assert b["estantes"]["codigo"] == "LP-EM/B3"
+    assert design("jg_armario", 45, 145, 44, None, {"tipo": "estantes"})["jde"]["producto"]["codigo"] == "LP-145.45"
+    assert design("jg_armario", 90, 72, 44)["jde"]["producto"]["codigo"] == "LP-072D"
+    assert design("jg_armario", 90, 200, 44, None, {"tipo": "mixto"})["jde"]["producto"]["codigo"] == "LP-200D"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..knowledge.jg_catalog import BULTOS, BULTOS_CONFIRMADOS, BULTO_MODO, DENSIDAD_KG_M3, JG_MATERIALS
+from ..knowledge.jg_catalog import BULTOS, BULTOS_CONFIRMADOS, BULTO_MODO, BULTO_MODO_POR_BULTO, DENSIDAD_KG_M3, JG_MATERIALS
 
 
 def _peso_kg(p: dict, default_mat: str) -> float:
@@ -75,7 +75,8 @@ def agrupar_bultos(spec: dict) -> list[dict]:
         if not piezas:
             continue
         usados.update(p["id"] for p in piezas)
-        if modo == "juego":
+        modo_b = BULTO_MODO_POR_BULTO.get(bid, modo) if kind == "cabinet" else modo
+        if modo_b == "juego":
             bultos.append({
                 "bulto": bid, "nombre": nombre, "modo": "juego", "cantidad": 1,
                 "piezas": [p["id"] for p in piezas], "num_piezas": len(piezas),
